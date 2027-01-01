@@ -141,10 +141,22 @@ function partitionPath(start,end,arena,r,options){
 // Deterministic Dijkstra on a cached visibility graph. Moving actors stay
 // in local steering. Numeric fifth argument retains the first-edge penalty;
 // object form supplies an explicit terrain damage preference.
+// 18D experimental branch only. Scope speculative routes to one synchronous
+// advance. Never attach worker results or callbacks to saved world state.
+let routeLookup=null;
+export function withRouteLookup(lookup,advance){
+ const previous=routeLookup;
+ routeLookup=lookup;
+ try{return advance();}finally{routeLookup=previous;}
+}
 export function navigationPath(start,end,arena,r,options=0){
  const viaPenalty=typeof options==='number'?options:options.viaPenalty??0;
  const damageWeight=typeof options==='number'?2:options.damageWeight??2;
  if(!Number.isFinite(viaPenalty)||viaPenalty<0||!Number.isFinite(damageWeight)||damageWeight<0)throw new RangeError('Invalid navigation cost');
+ if(routeLookup&&viaPenalty===0&&damageWeight===2){
+  const found=routeLookup(start,end,arena,r);
+  if(found!==undefined)return found;
+ }
  if(!arena.terrain?.length&&arena.navigationMode!=='exact'&&(clearLine(start,end,arena,r)||physicalLineClear(start,end,arena,r)))return [end];
  if(arena.partitionNavigation&&(!arena.terrain?.length||!terrainLayer(arena,'regions').some(o=>o.damagePerSecond||o.speedMultiplier!==1)))
   return mapPath(start,end,arena,r,options);
