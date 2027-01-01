@@ -234,3 +234,47 @@ Only the offline study installs this hook. Each pool owns one immutable seeded m
 All 900 checkpoint comparisons matched. Across three equally sized runs, the original averaged 96.79 ms with 106 late ticks. Local scoring averaged 94.47 ms with 107 late ticks. One additional worker averaged 79.10 ms with 67 late ticks and two averaged 82.80 ms with 78 late ticks. Measured coordinator waiting averaged 7.54 and 9.49 ms per tick respectively. The repeat on 128 shows substantial host variation. Compare within runs and avoid extrapolating to Railway capacity.
 
 Keep this experimental. One worker had the lowest mean each time, but even that configuration exceeded 100 ms at p95 in every run. For 18G test whether the coordinator can score its share of candidate directions during worker computation and reduce waiting before expanding to more workers.
+
+### 18G movement experiment — sharing work with the coordinator
+
+The study keeps the 18F actor order. The main thread checks each point's legality, combines the movement score and chooses the direction in the original order. Each mode changes only which processor computes the enemy forecast for a point. The coordinator finishes the current fighter before the shared buffer is reused.
+
+| Mode | Assignment |
+| --- | --- |
+| serial | Main thread alone |
+| worker | One worker forecasts all initial candidates as in 18F |
+| first | Main thread forecasts the initial hold point while the worker starts the remaining directions |
+| quarter | Main thread takes the first quarter rounded up, including the hold point |
+| dynamic | Main thread claims eligible points from the start while the worker claims from the end |
+
+Dynamic mode uses one atomic flag per candidate. Zero is available, -1 belongs to the main thread, -2 belongs to the worker and a positive generation indicates a published result. Only the worker writes shared scores. A local claim uses the normal live forecast. The completion flag protects the next actor's input rows even if some directions were illegal.
+
+Run these commands one at a time on an otherwise idle host.
+
+```sh
+node scripts/capacity/shared-study.js 128 100
+node scripts/capacity/shared-study.js 129 100 reverse
+node scripts/capacity/shared-study.js 128 100 reverse
+```
+
+Each run starts 20 hostile squads at one post. All five worlds rotate timing order each step. Reverse also flips the initial order. Timings include the first tick, copying, waiting, merging and advancing the simulation. Worker creation, checkpoint comparison, storage and networking are excluded. Waiting is the coordinator time inside the synchronization loop, included in the mean. Use within-run comparisons because host load varies.
+
+| Epoch | Mode | Mean ms | p95 ms | Wait ms per tick | Steps over 100 ms |
+| --- | --- | --- | --- | --- | --- |
+| 128 | serial | 90.61 | 168.72 | 0.0 | 31 |
+| 128 | worker | 75.37 | 133.75 | 6.21 | 20 |
+| 128 | first | 74.83 | 121.6 | 2.75 | 20 |
+| 128 | quarter | 81.89 | 147.83 | 3.25 | 25 |
+| 128 | dynamic | 78.38 | 140.99 | 0.71 | 25 |
+| 129 | serial | 88.34 | 199.51 | 0.0 | 29 |
+| 129 | worker | 74.05 | 165.32 | 6.65 | 21 |
+| 129 | first | 80.76 | 159.99 | 3.56 | 30 |
+| 129 | quarter | 83.49 | 161.98 | 1.27 | 26 |
+| 129 | dynamic | 78.52 | 176.28 | 1.08 | 24 |
+| 128 repeat | serial | 98.69 | 190.6 | 0.0 | 42 |
+| 128 repeat | worker | 90.58 | 158.19 | 9.81 | 39 |
+| 128 repeat | first | 89.64 | 159.49 | 4.51 | 35 |
+| 128 repeat | quarter | 94.61 | 174.28 | 1.15 | 40 |
+| 128 repeat | dynamic | 87.65 | 152.54 | 1.16 | 34 |
+
+The 1,200 checkpoint comparisons matched. Across the three runs, worker-only forecasting averaged 80.00 ms with 80 missed deadlines. Dynamic sharing reduced waiting from 7.56 to 0.98 ms per step but averaged 81.52 ms with 83 misses. It won the reverse repeat of 128 and lost the other two runs. Scoring on the main thread consumes time otherwise available to finish the rest of each movement decision. Keep 18F as the experimental baseline. No tested configuration consistently met the 100 ms budget. These short runs do not establish a production capacity limit.

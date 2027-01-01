@@ -50,3 +50,26 @@ test('small sweeps fall through to local movement',async()=>{
   assert.equal(pool.metrics.reads,0);
  }finally{await pool.close();}
 });
+
+test('shared direction policies preserve ordered combat and recycle their buffers',async()=>{
+ const reference=fight(129),rate=extractionRate();
+ const saved=[];
+ for(let i=1;i<=5;i++){
+  advance(reference,i/10,.1);
+  saved.push(captureWorld(reference,rate,'shared'));
+ }
+ for(const mode of ['first','quarter','dynamic']){
+  const world=fight(129),pool=await sweepPool(world,1,0,mode);
+  try{
+   for(let i=1;i<=saved.length;i++){
+    pool.run(()=>advance(world,i/10,.1));
+    assert.ok(equivalent(saved[i-1],captureWorld(world,rate,'shared')),mode+' tick '+i);
+   }
+   const {local,reads,sweeps}=pool.metrics;
+   assert.ok(reads>0&&local>0&&sweeps>1);
+   if(mode==='first')assert.ok(local>=sweeps);
+  }finally{await pool.close();}
+ }
+ await assert.rejects(sweepPool(reference,2,0,'dynamic'),/one worker/);
+ await assert.rejects(sweepPool(reference,1,0,'unknown'),/known policy/);
+});

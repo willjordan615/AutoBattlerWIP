@@ -2,7 +2,7 @@ import {parentPort,workerData} from 'node:worker_threads';
 import {createWorld} from '../../server/extraction-world.js';
 import {forecastPosition} from '../../src/engine/positioning.js?v=engine-360-r16';
 
-const {epoch,slot,count,signal,data,points,out}=workerData;
+const {policy,epoch,slot,count,signal,data,points,out}=workerData;
 const state={arena:createWorld(epoch).arena},u={id:1},target={},st={};
 const rows=Array.from({length:256},()=>({e:{},es:{},future:{}}));
 const context={enemyForecast:[]};
@@ -25,7 +25,10 @@ for(;;){
   if(data[k++])victim=e;
   context.enemyForecast[i]=row;
  }
- for(let i=slot;i<m;i+=count){
+ const first=policy==='first'?1:policy==='quarter'?Math.ceil(m/4):0;
+ for(let j=first+slot;j<m;j+=count){
+  const i=policy==='dynamic'?m-1-j:j;
+  if(policy==='dynamic'&&Atomics.compareExchange(signal,3+i,0,-2)!==0)continue;
   const p={x:points[2*i],y:points[2*i+1]};
   const f=forecastPosition(state,u,victim,p,st,context);
   const k=5*i;
