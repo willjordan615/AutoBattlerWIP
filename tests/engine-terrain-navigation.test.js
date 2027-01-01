@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TERRAIN_TAGS,defineTerrain,terrainLayers,terrainRouteCost} from '../src/engine/terrain.js?v=engine-360-r16';
-import {navigationPath,navigationCost,physicalLineClear} from '../src/engine/navigation.js?v=engine-360-r16';
+import {navigationPath,navigationCost,physicalLineClear} from '../src/engine/navigation.js?v=navmesh1';
 import {ARENAS} from '../src/engine/config.js?v=engine-360-r16';
 const point=(x,y)=>({x,y});
 const region=(x,y,w,h,tags,properties={})=>({x,y,w,h,tags,properties});

@@ -3,7 +3,7 @@
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {distance,rectHit,movementLine} from './geometry.js?v=engine-360-r16';
 import {terrainLayer,runtimeTerrainLayers,terrainContains,terrainActive,terrainInterval} from './terrain.js?v=engine-360-r16';
-import {physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {physicalLineClear} from './navigation.js?v=navmesh1';
 export const TERRAIN_MOBILITY=Object.freeze({
  dash:Object.freeze({transit:true,groundProtection:.13}),
  backstep:Object.freeze({transit:true,groundProtection:.13}),

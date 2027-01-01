@@ -8,7 +8,7 @@ import {engagementRoute,routeReachTime,routeBurstPoints} from '../src/engine/eng
 import {evaluateUtilityWindow,legalBalancedLanding} from '../src/engine/utility-timing.js?v=engine-360-r16';
 import {utilityMove,tacticalAssessment,disengageDirection} from '../src/engine/utilities.js?v=engine-360-r16';
 import {executeRouteDash} from '../src/engine/terrain-route.js?v=engine-360-r16';
-import {physicalLineClear} from '../src/engine/navigation.js?v=engine-360-r16';
+import {physicalLineClear} from '../src/engine/navigation.js?v=navmesh1';
 import {attackLine} from '../src/engine/geometry.js?v=engine-360-r16';
 function fixture(key='dash'){
  const squad=[makeChassis('rogue')];

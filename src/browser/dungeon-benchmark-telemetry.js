@@ -1,7 +1,7 @@
 // Send measured scene draws and delivered simulation ticks, not target FPS/TPS.
 // Samples are ephemeral; only anonymous daily cohort sums are stored server-side.
-import {performancePreference} from './performance-telemetry.js?v=beta-checks-631';
-import {BENCHMARK_BUILD,BENCHMARK_REVISION,BENCHMARK_KEYS,BENCHMARK_TIMINGS,validBenchmarkReport} from '../dungeon-benchmark-schema.js?v=beta-checks-631';
+import {performancePreference} from './performance-telemetry.js?v=baked-navigation-632';
+import {BENCHMARK_BUILD,BENCHMARK_REVISION,BENCHMARK_KEYS,BENCHMARK_TIMINGS,validBenchmarkReport} from '../dungeon-benchmark-schema.js?v=baked-navigation-632';
 const post=data=>fetch('./api/playtest/dungeon-benchmark',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),keepalive:true});
 export function createDungeonBenchmarkTelemetry({enabled=performancePreference,visible=()=>!document.hidden,send=post}={}){
  let baseline=null,lastPoll=-Infinity;

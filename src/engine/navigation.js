@@ -1,4 +1,5 @@
-import {gridRoute} from './grid-route.js?v=rooms2';
+import {bakedObstacleCandidates} from './baked-obstacle-index.js?v=navmesh1';
+import {gridRoute} from './grid-route.js?v=navmesh1';
 import {actionClearanceCandidates} from './action-movement-index.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: navigation. See AGENTS.md for ownership and test routes.
@@ -11,7 +12,7 @@ import {createSpatialGrid} from './spatial-grid.js?v=engine-360-r16';
 // Exact physical clearance is used only to connect a chassis already hugging
 // a corner to the stable terrain graph. Ordinary graph edges remain conservative.
 export function physicalLineClear(a,b,arena,r,voluntary=false){
- for(const o of terrainLayer(arena,voluntary?'voluntary':'movement')){
+ for(const o of bakedObstacleCandidates(arena,a,b,r)??terrainLayer(arena,voluntary?'voluntary':'movement')){
   if(o.shape!=='circle'&&(Math.max(a.x,b.x)<o.x-r-1e-9||Math.min(a.x,b.x)>o.x+o.w+r+1e-9||Math.max(a.y,b.y)<o.y-r-1e-9||Math.min(a.y,b.y)>o.y+o.h+r+1e-9))continue;
   if(segmentRect(a,b,o))return false;
   if(rectHit(a.x,a.y,r,o)||rectHit(b.x,b.y,r,o))return false;

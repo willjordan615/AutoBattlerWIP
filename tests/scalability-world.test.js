@@ -6,7 +6,7 @@ import {createScaleMessageHandler} from '../src/browser/scale-worker-protocol.js
 import {createScaleWorkerClient} from '../src/browser/scale-worker-client.js?v=engine-360-r16';
 import {makeWorldBounds} from '../src/engine/world-bounds.js?v=engine-360-r16';
 import {bound} from '../src/engine/geometry.js?v=engine-360-r16';
-import {navigationPath} from '../src/engine/navigation.js?v=engine-360-r16';
+import {navigationPath} from '../src/engine/navigation.js?v=navmesh1';
 import {spawnProjectileVolley,advanceProjectiles} from '../src/engine/projectiles.js?v=engine-360-r16';
 import {makeChassis,stats} from '../src/engine/stats.js?v=engine-360-r16';
 import {spawn} from '../src/engine/round.js?v=engine-360-r16';

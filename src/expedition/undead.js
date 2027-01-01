@@ -3,9 +3,9 @@ import {sources,heatAt} from './heat.js?v=land1';
 // Supply only world positions and the engine's existing exploration goals.
 import {createMenuEncounter,readMenuRun,menuDifficulty} from '../browser/menu-encounter.js?v=b3-621';
 import {rng,distance} from '../simulation.js?v=engine-360-r16';
-import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
+import {physicalLineClear} from '../engine/navigation.js?v=navmesh1';
 import {visible,sightRadius} from './cover.js?v=land1';
-import {deploy,formationPoint} from './travel.js?v=land1';
+import {deploy,formationPoint} from './travel.js?v=navmesh1';
 
 export function encounter(arena,origin,seed,storage,cycle){
  const saved=readMenuRun(storage);

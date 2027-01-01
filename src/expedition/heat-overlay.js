@@ -1,5 +1,5 @@
 import {heatRadius,sources} from './heat.js?v=land1';
-import {scale} from './travel.js?v=land1';
+import {scale} from './travel.js?v=navmesh1';
 
 // Draw into the cached tactical sheet on resize, a shift or a claim.
 export function paintHeat(g,cycle,time,claimed=0){

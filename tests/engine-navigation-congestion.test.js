@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {ARENAS,spawn,makeChassis,stats,STEP,distance,resolveCollision} from '../src/simulation.js';
 import {moveTowardGoal} from '../src/engine/goal-navigation.js?v=engine-360-r16';
 import {recordMotion} from '../src/engine/motion-history.js?v=engine-360-r16';
-import {navigationPath} from '../src/engine/navigation.js?v=engine-360-r16';
+import {navigationPath} from '../src/engine/navigation.js?v=navmesh1';
 function crossing(gap,opposing){
  const arena={obstacles:[{x:315,y:20,w:90,h:240-gap/2},{x:315,y:260+gap/2,w:90,h:240-gap/2}],terrain:[],navigationMode:'exact'};
  const starts=opposing?[{x:230,y:260},{x:490,y:260},{x:175,y:260}]:[{x:210,y:230},{x:170,y:260},{x:210,y:290}];

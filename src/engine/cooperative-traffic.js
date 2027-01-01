@@ -5,7 +5,7 @@ import {distance,attackLine} from './geometry.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
-import {physicalLineClear,clearanceContext} from './navigation.js?v=engine-360-r16';
+import {physicalLineClear,clearanceContext} from './navigation.js?v=navmesh1';
 export function cooperativeYield(state,u,goal,{kind='travel',enemies=[]}={}){
  const now=state.time,combat=kind==='combat';
  const key=combat?'combatYield':'travelYield';
