@@ -2,7 +2,7 @@
    same fitted canvas and out of the portrait corner controls. */
 @media(orientation:portrait),(orientation:landscape) and (max-width:499px){
  main:has(>#layout[data-phase=mode][data-champion-stable=true]){
-  grid-template-rows:calc(56px + env(safe-area-inset-top,0px)) minmax(0,1fr)
+  grid-template-rows:calc(64px + env(safe-area-inset-top,0px)) minmax(0,1fr)
  }
  main:has(>#layout[data-phase=mode][data-champion-stable=true])>#gameHud{
   margin-top:env(safe-area-inset-top,0px);--hud-bleed:0px

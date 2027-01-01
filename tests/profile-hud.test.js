@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('compact menu profile has independent portrait/name and Crowns rows',()=>{
+ const css=read('styles/interface-polish/header.css');
+ const grid=css.match(/--control-height:(\d+)px;[^}]*grid-template-columns:(\d+)% (\d+)% (\d+)%;[^}]*grid-template-rows:(\d+)px (\d+)px;[^}]*font:700 (\d+)px/);
+ assert.ok(grid);
+ const [,height,left,center,right,profile,crowns,font]=grid.map(Number);
+ const avatar=css.match(/#guestName::before\{[^}]*margin:0 auto (\d+)px;[^}]*width:(\d+)px;aspect-ratio:1/);
+ const name=css.match(/#gameHud #guestName\{[^}]*line-height:([\d.]+)/);
+ assert.ok(avatar&&name);
+ assert.equal(profile+crowns,height);
+ assert.ok(profile>=Number(avatar[1])+Number(avatar[2])+font*Number(name[1]));
+ assert.ok(crowns>=Number(css.match(/#gameHud #crownBalance\{[^}]*min-height:(\d+)px/)[1]));
+ assert.equal(left+center+right,100);
+ assert.ok(left>=40);
+ assert.match(css,/#gameHud #guestName\{\s*grid-area:1\/1/);
+ assert.match(css,/#gameHud #crownBalance\{\s*grid-area:2\/1/);
+ assert.match(css,/#fullscreenToggle\{\s*grid-area:1\/3/);
+ assert.match(css,/#fullscreenToggle\[aria-pressed=true\]::before/);
+ assert.match(css,/pointer-events:none/);
+ assert.match(css,/#gameHud button\{pointer-events:auto\}/);
+ const screen=read('styles/interface-polish/screen.css');
+ assert.match(screen,/var\(--north\) \+ 68px/);
+ assert.match(screen,/var\(--north\) \+ 70px/);
+ assert.match(screen,/--hud-height:68px/);
+});

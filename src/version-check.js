@@ -1,7 +1,7 @@
 (function(){
  // The old static public link opens the same hosted game as Quick Play.
  if(location.hostname==='willjordan615.github.io'&&location.pathname.startsWith('/AutoBattlerWIP')){location.replace('https://quick-play-production-4fff294f.up.railway.app/');return;}
- const assets='2026-12-20-population-rate-6122',current='2027-01-01-b13-627';
+ const assets='2026-12-20-population-rate-6122',current='2027-01-01-profile-hud-628';
  const url=new URL(location.href);
  const already=url.searchParams.get('build');
  // A stale HTML shell can still run this inline checker.

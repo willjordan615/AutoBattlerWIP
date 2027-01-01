@@ -274,7 +274,7 @@ test('Armory keeps the shared HUD above the embedded controls and illustrates bo
  for(const part of ['>#gameHud{','#guestName{','#fullscreenToggle{']){
   assert.ok(header.split('\n').some(line=>line.includes('[data-armory=true]')&&line.includes(part)),part);
  }
- assert.match(header,/\[data-armory=true\]\)\{\s*grid-template-rows:calc\(56px/);
+ assert.match(header,/\[data-armory=true\]\)\{\s*grid-template-rows:calc\(64px/);
  assert.match(header,/#fullscreenToggle\[aria-pressed=true\]::before/);
  assert.ok(!bench.includes('menu/armory.webp'));
  assert.ok(!bench.includes('--action-secondary:'));
@@ -303,7 +303,7 @@ test('Champions stable and live standings share corner controls and keep the cla
  }
  assert.match(header,/#fullscreenToggle\[aria-pressed=true\]::before/);
  const css=read('styles/interface-polish/tournament.css');
- assert.match(css,/grid-template-rows:calc\(56px/);
+ assert.match(css,/grid-template-rows:calc\(64px/);
  assert.match(css,/champion-reward-grid[^}]*var\(--offer-accent/);
  assert.match(interfacePolishCSS,/#championsPanel #championsEntries\{flex:1 1 auto/);
  assert.match(interfacePolishCSS,/#championsStandingsPanel #championsFullStandings\{[^}]*overflow-y:auto/);

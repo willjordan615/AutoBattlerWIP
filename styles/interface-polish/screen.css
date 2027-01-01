@@ -26,15 +26,19 @@ main[data-screen=game] #layout[data-phase=mode][data-armory=true]>#armoryScenePa
 }
 @media(orientation:portrait),(orientation:landscape) and (max-width:499px){
  main[data-screen=game] #layout[data-phase=mode]:is([data-codex=true],[data-champion-stable=true]){
-  padding:calc(var(--north) + 56px) 0 var(--south)!important
+  padding:calc(var(--north) + 68px) 0 var(--south)!important
  }
  main[data-screen=game] #layout[data-phase=mode][data-codex=true]>#menuArena{align-items:center}
+ main[data-screen=game] #layout[data-phase=mode][data-armory=true]>#armoryScenePanel{top:calc(var(--north) + 70px)!important}
 }
 main[data-screen=game] #layout:is([data-phase=start],[data-phase=options],[data-phase=draft],[data-phase=over],[data-phase=results],[data-phase=intro]){
  padding:var(--hud-bottom) var(--east) var(--south) var(--west)!important;
  overflow:clip
 }
 main[data-screen=game] #layout:is([data-phase=start],[data-phase=options]){--hud-height:60px;align-content:safe center}
+@media(orientation:portrait),(orientation:landscape) and (max-width:499px){
+ main[data-screen=game] #layout:is([data-phase=start],[data-phase=options]){--hud-height:68px}
+}
 main[data-screen=game] #layout:is([data-phase=start],[data-phase=options],[data-phase=draft],[data-phase=over],[data-phase=results])>:is(#decision,#resultsPanel,#advancedPanel){
  min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin
 }
