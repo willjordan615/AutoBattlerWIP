@@ -1,7 +1,7 @@
 // Scale existing expedition layouts in continuous engine coordinates.
 // No cells, actor activation, or separate tick loop.
 import {makeWorldBounds} from './engine/world-bounds.js?v=engine-360-r16';
-import {physicalLineClear} from './engine/navigation.js?v=engine-360-r16';
+import {physicalLineClear} from './engine/navigation.js?v=navmesh1';
 import {distance} from './simulation.js?v=engine-360-r16';
 
 export const DUNGEON_WORLD_PRESETS=Object.freeze({

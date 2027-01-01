@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn,tick,STEP,makeChassis,stats,advanceProjectiles} from '../src/simulation.js';
 import {bound,clearLine,movementLine,projectileLine,attackLine} from '../src/engine/geometry.js?v=engine-360-r16';
-import {physicalLineClear,navigationPath} from '../src/engine/navigation.js?v=engine-360-r16';
+import {physicalLineClear,navigationPath} from '../src/engine/navigation.js?v=navmesh1';
 import {prepareTerrainStep,applyTerrainEffects,terrainPositionValue} from '../src/engine/terrain-effects.js?v=engine-360-r16';
 import {terrainActive,defineTerrain} from '../src/engine/terrain.js?v=engine-360-r16';
 import {projectileFixture,testShot} from './simulation-fixtures.js';

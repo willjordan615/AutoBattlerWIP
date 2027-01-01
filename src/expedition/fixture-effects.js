@@ -1,4 +1,4 @@
-import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
+import {physicalLineClear} from '../engine/navigation.js?v=navmesh1';
 import {canImprove} from './cargo.js?v=settlement1';
 
 const wounded=u=>u.hp>0&&u.hp<u.maxHp*.95;

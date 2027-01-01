@@ -130,3 +130,15 @@ node scripts/capacity/profile.js 20 crowded 128 cpu
 The local diagnostic warms a separate world for two seconds. The measured world advances 15 simulated seconds at fixed 10 Hz with normal population updates, starter squads, eight serialized frames per second per squad and one periodic checkpoint. Squads rally to the next watch post. Crowded means a shared starting location and goal, without forced hostility. This is a travel workload. It excludes the adaptive scheduler, additional event-driven saves, persistence writes and network delivery.
 
 At 10 Hz each step has 100 ms available. A budgetPct above 100 means that this workload cannot keep pace even at the configured floor on the test machine. Use timing runs for cost. CPU samples also cover world creation and profiling overhead. Inclusive percentages include callees and overlap. Repeat with other epochs before generalizing. Check behavioral parity on each tick before considering a production change.
+
+### 18C regional shadow study
+
+The baked route grid and obstacle index on v6.2.32 provide the static navigation layer. Keep those queries local to each eventual worker. Regions describe possible units of work inside a single world. They never control admissions, visibility or which players may meet.
+
+Run `node scripts/capacity/region-study.js 128 150` for 150 observations at 10 Hz per layout. Arguments are the world epoch and step count. Run `node --test tests/extraction-regions.test.js` for deterministic boundary and checkpoint checks.
+
+The observer builds connected groups before each serial step. It keeps squads together and uses sight, noise, weapon range, individual awareness and a provisional 160-unit approach margin. Nearby actor pairs remain linked for one simulated second after separation. Explicit combat references, projectile travel envelopes, linked volleys and active zones can also join groups. The observer scans all pairs deliberately as a reference implementation. Create a fresh planner for each world. No state is added to saved games.
+
+The histogram counts groups containing human squads. Other actors still participate in grouping. The crossLinks count checks surviving focus, attack, cast and hook references after each step against memberships before it. Zero means no observed violation in those references. It cannot rule out transient effects, new actors, global target searches, shared random draws or cross-area event dependencies. Two widely spaced squads may also have unequal amounts of work.
+
+For 18D, first test read-only navigation requests against the same frozen map in one, two and four workers. Charge dispatch, copying, waiting and merging to elapsed time. Keep mutation order, RNG, dynamic terrain costs, combat, diplomacy, spawning, clocks, extraction receipts and world events with the coordinator. Apply results only against the matching world, tick and inputs. Fall back to serial work on invalidation. Compare every tick to the serial control, including checkpoint state. Test both layouts and decline rollout if the overhead outweighs the gain. A single crowded group must remain playable without moving anyone to another world.

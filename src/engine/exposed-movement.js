@@ -1,7 +1,7 @@
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {movementLine,distance,rectHit,clamp,attackLine} from './geometry.js?v=engine-360-r16';
-import {clearanceContext,physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {clearanceContext,physicalLineClear} from './navigation.js?v=navmesh1';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {positionScore,positionScoreContext} from './positioning.js?v=engine-360-r16';
 import {stats as statsForExposure} from './stats.js?v=engine-360-r16';

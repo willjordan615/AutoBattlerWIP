@@ -16,7 +16,7 @@ import {drawForeground} from './occlusion.js?v=polish16i';
 import {bridgeDepthItems} from './crossing-art.js?v=bridge-depth6';
 import {renderCountry,architectureDepthItems} from './countryside.js?v=polish16i';
 import {drawEnvironment} from './environment-visual.js?v=mobile16c';
-import {scale} from './travel.js?v=land1';
+import {scale} from './travel.js?v=navmesh1';
 
 import {drawStoryCues} from "./story-visual.js?v=mobile15d";
 

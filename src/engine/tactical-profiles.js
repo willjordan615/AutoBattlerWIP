@@ -4,7 +4,7 @@ import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 import {distance,clamp,attackLine,clearLine} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
-import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {navigationPath,physicalLineClear} from './navigation.js?v=navmesh1';
 import {forecastWalk} from './terrain-route.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 export const tacticalProfilesEnabled=s=>(s.objectivePolicy??'unified-v2')==='unified-v2'&&s.experimentalTactics!==false;

@@ -1,8 +1,8 @@
 import {takeCargo,canImprove} from './cargo.js?v=settlement1';
 import {recordLoot} from './loot-events.js?v=rooms1';
-import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
+import {physicalLineClear} from '../engine/navigation.js?v=navmesh1';
 import {label} from './loot.js?v=land1';
-import {scale} from './travel.js?v=land1';
+import {scale} from './travel.js?v=navmesh1';
 
 // Process all casualties together before allowing a survivor to recover anything.
 export function updateRelics(bag,battle,dead){

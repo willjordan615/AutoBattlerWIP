@@ -1,6 +1,6 @@
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 import {movementLine,distance,clamp,attackLine} from './geometry.js?v=engine-360-r16';
-import {clearanceContext,physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {clearanceContext,physicalLineClear} from './navigation.js?v=navmesh1';
 import {positionScore,positionScoreContext,holdingOpportunity,encirclementRisk} from './positioning.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {resolveExposedPosition} from './exposed-movement.js?v=engine-360-r16';

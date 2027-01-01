@@ -8,7 +8,7 @@ import {timingMode,legalBalancedLanding} from './utility-timing.js?v=engine-360-
 import {groundDanger,unimpededTerrainSpeed} from './terrain-mobility.js?v=engine-360-r16';
 import {resetEmergencyRoute} from './utility-revisions.js?v=engine-360-r16';
 import {meleeAttackTargets} from './attack-geometry.js?v=engine-360-r16';
-import {physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {physicalLineClear} from './navigation.js?v=navmesh1';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
 export function reactiveIntercept(state,u){

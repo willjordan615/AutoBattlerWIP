@@ -7,7 +7,7 @@ import {ATTACK_STAGES} from './module-registry.js?v=engine-360-r16';
 import {distance,clearLine,bound} from './geometry.js?v=engine-360-r16';
 import {resolveResistance,stats,defenseOf,invalidateActionStats} from './stats.js?v=engine-360-r16';
 import {radiusOf,KNOCKBACK_PER_STACK,STEADFAST_PER_STACK} from './config.js?v=engine-360-r16';
-import {physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {physicalLineClear} from './navigation.js?v=navmesh1';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
 // Returns true for all targets struck by the SAME committed attack; other

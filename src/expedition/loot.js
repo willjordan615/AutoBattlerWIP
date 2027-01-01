@@ -5,7 +5,7 @@ import {recordLoot} from './loot-events.js?v=rooms1';
 import {furnish,fillSmall,refillSides} from './furniture.js?v=land1';
 import {heatCycle,sources,heatAt,shiftSeconds} from './heat.js?v=land1';
 import {randomStream,W} from './world.js?v=land1';
-import {deploy} from './travel.js?v=land1';
+import {deploy} from './travel.js?v=navmesh1';
 
 import {scenerySources,fillScenery} from './scenery-loot.js?v=scavenge1';
 import {searchSites,searchLot} from "./story-sites.js?v=land1";

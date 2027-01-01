@@ -6,7 +6,7 @@ import {objectiveCompetence,utilityRechargeSeconds} from './tactical-appraisal.j
 import {distance,bound,attackLine} from './geometry.js?v=engine-360-r16';
 import {stats,resolveResistance} from './stats.js?v=engine-360-r16';
 import {runtimeTerrainLayers,terrainActive,terrainInterval,terrainContains} from './terrain.js?v=engine-360-r16';
-import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {navigationPath,physicalLineClear} from './navigation.js?v=navmesh1';
 import {patchDamage,wakeSafe,recordTerrainTransit,unimpededTerrainSpeed,groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {legalBalancedLanding,timingMode,timingCooldown} from './utility-timing.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';

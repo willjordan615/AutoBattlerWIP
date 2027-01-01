@@ -2,7 +2,7 @@
 // No commands, authoritative state changes, or separate frame loop.
 import {environmentNotice} from './environment-visual.js?v=mobile16c';
 import {entrances} from './buildings.js?v=rooms1';
-import {deploy} from './travel.js?v=land1';
+import {deploy} from './travel.js?v=navmesh1';
 import {concealed,spotted,visible} from './cover.js?v=land1';
 import {distance} from '../simulation.js?v=engine-360-r16';
 import {containers} from './furniture.js?v=land1';
