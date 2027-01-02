@@ -24,10 +24,10 @@ function supported(s,dt){
  !s.combatLog&&!s.moduleTelemetry&&!s.decisionAudit&&!s.diagnostics&&
  s.units.every(compatible);
 }
-export function encounters(world,start=spawn){
+export function encounters(world,start=spawn,recover=recoverRegion){
  const {arena,epoch}=world,signal=new Int32Array(new SharedArrayBuffer(8));
  let worker,port,id=0,ready=false,closed=false,timer,pending=false;
- let commits=0,misses=0,timeouts=0,rejected=0,retryTick=0;
+ let commits=0,recovered=0,misses=0,timeouts=0,rejected=0,retryTick=0;
  function close(){
   if(closed)return;
   closed=true;ready=false;clearTimeout(timer);port?.close();
@@ -46,6 +46,12 @@ export function encounters(world,start=spawn){
     else close();
    });
   }catch{port2.close();close();}
+ }
+ function readResult(){
+  const reply=receiveMessageOnPort(port)?.message;
+  if(reply?.id!==id||Atomics.load(signal,0)!==id||reply.error||!reply.result)
+   throw Error('Invalid regional result');
+  return reply.result;
  }
  function actions(s,dt){
   if(closed)return;
@@ -80,25 +86,40 @@ export function encounters(world,start=spawn){
     Atomics.wait(signal,0,id-1,Math.max(0,Math.min(limit,deadline+35,performance.now()+20)-performance.now()));
    }
    if(Atomics.load(signal,0)!==id){
-    pending=true;timeouts++;
-    // Cold workers can miss several deadlines while compiling the AI.
-    // Back off on repeated misses. A hung worker still has a hard stop.
-    if(++misses>=3)retryTick=s.tick+Math.min(60,5*2**Math.min(4,misses-3));
-    timer=setTimeout(close,1000);
-    // The local result is still isolated and valid. Recompute only the
-    // missing side from the same untouched world, then validate both.
-    remote=decide(structuredClone(snapshot(world,remoteIds,dt)),arena);
-   }else{
-    misses=0;
-    const reply=receiveMessageOnPort(port)?.message;
-    if(reply?.id!==id||Atomics.load(signal,0)!==id||reply.error){close();return;}
-    remote=reply.result;
-   }
+    timeouts++;
+    // The same generation can still finish while its isolated replacement
+    // is running. Stop only at actor boundaries, before staging any writes.
+    remote=recover(world,remoteIds,dt,()=>Atomics.load(signal,0)===id);
+    if(remote){
+     pending=true;
+     if(++misses>=3)retryTick=s.tick+Math.min(60,5*2**Math.min(4,misses-3));
+     timer=setTimeout(close,1000);
+    }else{
+     remote=readResult();
+     recovered++;
+    }
+   }else remote=readResult();
+   if(!pending)misses=0;
    commit=stage(s,[remote,local]);
   }catch{close();return;}
   if(commit){if(!pending)commits++;return commit();}
   rejected++;
  }
- return {world,close,get timeouts(){return timeouts;},get rejected(){return rejected;},get ready(){return ready;},get commits(){return commits;},
+ return {world,close,get recovered(){return recovered;},get timeouts(){return timeouts;},get rejected(){return rejected;},get ready(){return ready;},get commits(){return commits;},
   combat:(s,dt)=>tickWithActions(s,dt,actions)};
+}
+
+// A completed local result wins if the worker is still late. A null result
+// means the caller must read and validate this job's reply immediately.
+export function recoverRegion(world,ids,dt,ready){
+ const finished=Symbol();
+ function check(){if(ready())throw finished;}
+ try{
+  const job=structuredClone(snapshot(world,ids,dt));
+  check();
+  return decide(job,world.arena,null,check);
+ }catch(error){
+  if(error!==finished)throw error;
+  return null;
+ }
 }

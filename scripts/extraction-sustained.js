@@ -30,7 +30,7 @@ const now=()=>performance.now();
 for(let block=0;block<blocks;block++){
  const {run}=restoreWorld(initial),movement=movementWorker(run),pool=regional?encounters(run):null;
  const sim=[],total=[],frames=[];
- let dead=[],events=[],seq=0,last=0,bytes=0,commits=0,timeouts=0;
+ let dead=[],events=[],seq=0,last=0,bytes=0,commits=0,recovered=0,timeouts=0;
  try{
   movement.run(()=>{});
   for(let j=0;j<500&&!movement.ready;j++)await delay(10);
@@ -52,13 +52,13 @@ for(let block=0;block<blocks;block++){
    }
    if(i>10){sim.push(end-start);total.push(now()-start);}
    if(pool&&i===1&&posts>1)for(let j=0;j<200&&!pool.ready;j++)await delay(10);
-   if(pool&&i===10){commits=pool.commits;timeouts=pool.timeouts;}
+   if(pool&&i===10){commits=pool.commits;recovered=pool.recovered;timeouts=pool.timeouts;}
   }
   const stats=a=>{
    const sorted=a.slice().sort((a,b)=>a-b);
    return {mean:a.reduce((n,t)=>n+t,0)/a.length,p95:sorted[Math.ceil(.95*a.length)-1],max:sorted.at(-1),late:a.filter(t=>t>100).length};
   };
-  console.log(JSON.stringify({squads,posts,epoch,block,ticks,regional,commits:pool?.commits-commits||0,timeouts:pool?.timeouts-timeouts||0,
+  console.log(JSON.stringify({squads,posts,epoch,block,ticks,regional,commits:pool?.commits-commits||0,timeouts:pool?.timeouts-timeouts||0,recovered:pool?.recovered-recovered||0,
    alive:keys.reduce((n,k)=>n+run.parties.get(k).team.filter(u=>u.hp>0).length,0),
    sim:stats(sim),total:stats(total),frames:stats(frames),bytes,ready:movement.ready},
    (_,v)=>typeof v==='number'?Math.round(v*10)/10:v));
