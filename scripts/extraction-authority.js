@@ -10,6 +10,7 @@ import {equivalent} from '../tests/movement-checkpoint.js';
 
 const save=w=>captureWorld(w,extractionRate(),'K');
 const ticks=Number(process.argv[2]??60),epoch=Number(process.argv[3]??128);
+const drafted=process.argv[4]==='drafted';
 const advanced=process.argv[4]==='advanced';
 for(const posts of process.argv[5]?[Number(process.argv[5])]:[5,2,1]){
  const seed=createWorld(epoch),sites=seed.world.sites.filter(s=>s.kind==='start');
@@ -20,6 +21,11 @@ for(const posts of process.argv[5]?[Number(process.argv[5])]:[5,2,1]){
   if(c.type==='rogue')Object.assign(c.mods,{dash:1,precision:1,backstep:1,siphon:1});
   if(c.type==='bruiser')Object.assign(c.mods,{area:1,knockback:1,rally:1});
   c.passives.push(c.type==='bruiser'?'inspiration':'regen');
+ }
+ // Drafted utility cards occupy a passive slot and set a modifier.
+ if(drafted)for(const {chassis:c} of seed.state.units){
+  c.passives=c.type==='ranged'?['coordinated','dodge']:c.type==='rogue'?['dash','backstep']:['anchor','repulsion'];
+  if(c.type!=='bruiser')for(const key of c.passives)c.mods[key]=1;
  }
  const initial=save(seed);
  const arms=[false,true].map(regional=>{
@@ -48,9 +54,9 @@ for(const posts of process.argv[5]?[Number(process.argv[5])]:[5,2,1]){
   }
   const stats=arms.map(({times,movement})=>{
    times.sort((a,b)=>a-b);
-   return {mean:times.reduce((a,b)=>a+b)/ticks,p95:times[Math.ceil(.95*ticks)-1],late:times.filter(t=>t>100).length,ready:movement.ready};
+   return {mean:times.reduce((a,b)=>a+b)/ticks,max:times.at(-1),p95:times[Math.ceil(.95*ticks)-1],late:times.filter(t=>t>100).length,ready:movement.ready};
   });
-  console.log(JSON.stringify({epoch,posts,ticks,advanced,commits:p.commits-before,timeouts:p.timeouts,rejected:p.rejected,stats}));
+  console.log(JSON.stringify({epoch,posts,ticks,advanced,drafted,commits:p.commits-before,timeouts:p.timeouts,rejected:p.rejected,stats}));
   if(posts>1&&p.commits===before||!arms.every(a=>a.movement.ready))process.exitCode=1;
  }finally{for(const a of arms){a.pool?.close();a.movement.close();}}
 }

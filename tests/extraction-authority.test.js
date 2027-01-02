@@ -140,3 +140,26 @@ test('stacked attack conditions and status effects preserve saved state',async()
   assert.ok(p.commits>0);
  }finally{p.close();}
 });
+
+test('drafted utilities and defensive reactions preserve both encounter graphs',async()=>{
+ const [a,b]=pair();
+ for(const w of [a,b])for(const {chassis:c} of w.state.units){
+  const keys=c.type==='ranged'?['coordinated','dodge']:c.type==='rogue'?['dash','backstep']:['anchor','repulsion'];
+  c.passives=[...keys];
+  if(c.type!=='bruiser')for(const key of keys)c.mods[key]=1;
+ }
+ const p=encounters(b);
+ try{
+  step(a,b,p,1);
+  for(let j=0;j<500&&!p.ready;j++)await delay(10);
+  const activated=new Set();
+  for(let i=2;i<=35;i++){
+   const before=p.commits;
+   step(a,b,p,i);
+   if(p.commits>before)for(const u of b.state.units)
+    for(const k of ['anchor','repulsion'])if(u.reactionCd?.[k]>b.state.time)activated.add(k);
+  }
+  assert.ok(p.commits>0);
+  assert.deepEqual(activated,new Set(['anchor','repulsion']));
+ }finally{p.close();}
+});

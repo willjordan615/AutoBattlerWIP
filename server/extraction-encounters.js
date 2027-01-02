@@ -8,12 +8,12 @@ const spawn=(workerData,port)=>new Worker(new URL('./encounter-worker.js',import
 // Only effects whose action-phase writes are carried by the staged result.
 // Casts, zones, follow-through and global standings need additional state.
 const modifiers=new Set([
- 'speed','rate','range','hp','damage','defense','projectiles','piercing','area',
+ 'coordinated','speed','rate','range','hp','damage','defense','projectiles','piercing','area',
  'knockback','taunt','sunder','precision','expose','disruption','momentum','chain',
  'burning','restless','velocity','rally','resonance','fortify','siphon','steadfast',
  'patience','resolve','ricochet','dash','dodge','backstep','disengage'
 ]);
-const passives=new Set(['regen','bulwark','haste','focus','retaliation','aegis','inspiration']);
+const passives=new Set(['coordinated','dash','dodge','backstep','anchor','repulsion','regen','bulwark','haste','focus','retaliation','aegis','inspiration']);
 function compatible({chassis:c}){
  const w=c.weights;
  return !(w.matchElimination||w.roundElimination||w.underdog)&&
@@ -25,7 +25,7 @@ function supported(s,dt){
  s.units.every(compatible);
 }
 export function encounters(world,start=spawn){
- const {arena,epoch}=world,signal=new Int32Array(new SharedArrayBuffer(4));
+ const {arena,epoch}=world,signal=new Int32Array(new SharedArrayBuffer(8));
  let worker,port,id=0,ready=false,closed=false,timer,pending=false;
  let commits=0,misses=0,timeouts=0,rejected=0,retryTick=0;
  function close(){
@@ -68,9 +68,17 @@ export function encounters(world,start=spawn){
   const deadline=performance.now()+85;
   let commit,remote;
   try{
+   Atomics.store(signal,1,0);
    worker.postMessage({id:++id,job:snapshot(world,remoteIds,dt)});
    const local=decide(structuredClone(snapshot(world,localIds,dt)),arena);
-   Atomics.wait(signal,0,id-1,Math.max(0,Math.min(40,deadline-performance.now())));
+   // A slow local side can exhaust the deadline even when the other
+   // side is close to returning. Grant one bounded extension only after
+   // the worker reaches the middle actor. Keep total blocking <= 40 ms.
+   const limit=performance.now()+40;
+   Atomics.wait(signal,0,id-1,Math.max(0,Math.min(limit,deadline)-performance.now()));
+   if(Atomics.load(signal,0)!==id&&Atomics.load(signal,1)){
+    Atomics.wait(signal,0,id-1,Math.max(0,Math.min(limit,deadline+35,performance.now()+20)-performance.now()));
+   }
    if(Atomics.load(signal,0)!==id){
     pending=true;timeouts++;
     // Cold workers can miss several deadlines while compiling the AI.

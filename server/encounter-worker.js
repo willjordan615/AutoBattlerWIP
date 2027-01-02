@@ -9,7 +9,7 @@ sealLandscape(arena);
 if(arena.routeGrid)bakeGridNavigation(arena.routeGrid);
 bakeObstacleIndex(arena);
 parentPort.on('message',({job,id})=>{
- try{port.postMessage({id,result:decide(job,arena)});}
+ try{port.postMessage({id,result:decide(job,arena,signal)});}
  catch{port.postMessage({id,error:true});}
  Atomics.store(signal,0,id);Atomics.notify(signal,0);
 });
