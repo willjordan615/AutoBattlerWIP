@@ -14,13 +14,16 @@ export function stage(s,parts){
    actors.set(u.id,{u,part,i});
   }
  }
- // New instrumentation keys must be created in global execution order.
- // Replay locally on their first use.
+ // New keys from one side already have the correct insertion order. A
+ // single shared new key is unambiguous too. Replay only ambiguous cases.
  for(const [i,key] of counts.entries()){
+  const fresh=new Set(),sources=new Set();
   for(const part of parts)for(const [k,v] of Object.entries(part.counts[i]??{})){
-   if(!Object.hasOwn(s[key]??{},k))return;
-   deltas.push([s[key],k,v-s[key][k]]);
+   if(!s[key])return;
+   if(!Object.hasOwn(s[key],k)){fresh.add(k);sources.add(part);}
+   deltas.push([s[key],k,v-(s[key][k]??0)]);
   }
+  if(fresh.size>1&&sources.size>1)return;
  }
  let next=s.nextAttackId;
  for(const old of s.units){
@@ -28,6 +31,12 @@ export function stage(s,parts){
   if(!row)return;
   const {part,i,u}=row;
   if(u.owner!==old.owner||!Number.isFinite(u.x)||!Number.isFinite(u.y))return;
+  // Burn holds a fighter reference, even after the source leaves the world.
+  if(u.effects?.burn){
+   const source=old.effects?.burn?.source;
+   if(!source||source.id!==u.effects.burn.source?.id)return;
+   u.effects.burn.source=source;
+  }
   for(const k of ["goals","patrols"]){
    const goal=part[k]?.[u.id];
    if(goal&&u.objectivePlan?.point===goal)u.objectivePlan.point=s.exploration[k][u.id];
@@ -76,7 +85,7 @@ export function stage(s,parts){
    for(const k of Object.keys(old))if(!Object.hasOwn(u,k))delete old[k];
    Object.assign(old,u);
   }
-  for(const [obj,k,d] of deltas)obj[k]+=d;
+  for(const [obj,k,d] of deltas)obj[k]=(obj[k]??0)+d;
   for(const shot of shots){shot.id=s.nextProjectileId++;s.projectiles.push(shot);}
   s.nextAttackId=next;
   s.visualEvents.push(...events);

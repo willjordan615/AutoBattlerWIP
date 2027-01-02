@@ -69,3 +69,74 @@ test('mixed caster and mobility builds stay on the ordinary path',()=>{
   assert.equal(started,false);
  }finally{p.close();}
 });
+
+test('mixed volleys, mobility, passives and impact effects commit in global order',async()=>{
+ const [a,b]=pair();
+ for(const w of [a,b])for(const {chassis:c} of w.state.units){
+  if(c.type==='ranged')Object.assign(c.mods,{projectiles:2,piercing:1,velocity:1,dodge:1,ricochet:1});
+  if(c.type==='rogue')Object.assign(c.mods,{dash:1,backstep:1,siphon:1,precision:1,disengage:1});
+  if(c.type==='bruiser')Object.assign(c.mods,{area:1,knockback:1,rally:1,chain:1,burning:1});
+  c.passives.push(...(c.type==='bruiser'?['inspiration','aegis','bulwark']:['regen','focus','haste','retaliation']));
+ }
+ const p=encounters(b);
+ try{
+  step(a,b,p,1);
+  for(let j=0;j<500&&!p.ready;j++)await delay(10);
+  let released=false;
+  for(let i=2;i<=32;i++){
+   const before=p.commits,projectile=b.state.nextProjectileId;
+   step(a,b,p,i);
+   if(p.commits>before&&b.state.nextProjectileId>projectile)released=true;
+  }
+  assert.ok(released,'must actually commit a projectile release');
+ }finally{p.close();}
+});
+
+test('global standings, spells and unknown modifiers each prevent speculation',()=>{
+ for(const change of [c=>c.weights.roundElimination=1,c=>c.mods.hook=1,c=>c.mods.unknown=1]){
+  const [a,b]=pair();
+  for(const w of [a,b])change(w.state.units[0].chassis);
+  let launched=false;
+  const p=encounters(b,()=>{launched=true;throw Error('unexpected launch');});
+  try{step(a,b,p,1);assert.equal(launched,false);}finally{p.close();}
+ }
+});
+
+test('three late replies back off, drain stale results and retry',()=>{
+ const [a,b]=pair(),fake=new EventEmitter();
+ let data,requests=0;
+ fake.terminate=async()=>{};
+ fake.postMessage=()=>requests++;
+ const p=encounters(b,d=>{data=d;return fake;});
+ try{
+  step(a,b,p,1);
+  fake.emit('message','ready');
+  for(let i=2;i<=4;i++){
+   step(a,b,p,i);
+   data.port.postMessage({id:requests,result:null});
+   Atomics.store(data.signal,0,requests);
+  }
+  assert.equal(p.timeouts,3);
+  for(let i=5;i<=8;i++)step(a,b,p,i);
+  assert.equal(requests,3);
+  step(a,b,p,9);
+  assert.equal(requests,4);
+  assert.equal(p.commits,0);
+ }finally{p.close();data?.port.close();}
+});
+
+test('stacked attack conditions and status effects preserve saved state',async()=>{
+ const [a,b]=pair();
+ for(const w of [a,b])for(const {chassis:c} of w.state.units){
+  Object.assign(c.mods,c.type==='ranged'
+   ?{projectiles:1,expose:2,disruption:1,restless:1,patience:1}
+   :{taunt:1,sunder:2,momentum:1,resonance:1,fortify:1,steadfast:1,resolve:1});
+ }
+ const p=encounters(b);
+ try{
+  step(a,b,p,1);
+  for(let j=0;j<500&&!p.ready;j++)await delay(10);
+  for(let i=2;i<=25;i++)step(a,b,p,i);
+  assert.ok(p.commits>0);
+ }finally{p.close();}
+});

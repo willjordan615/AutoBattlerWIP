@@ -5,15 +5,29 @@ import {decide} from './encounter-actions.js';
 import {stage} from './encounter-commit.js';
 
 const spawn=(workerData,port)=>new Worker(new URL('./encounter-worker.js',import.meta.url),{workerData,transferList:[port]});
-const basic=new Set(['speed','rate','range','hp','damage','defense']);
+// Only effects whose action-phase writes are carried by the staged result.
+// Casts, zones, follow-through and global standings need additional state.
+const modifiers=new Set([
+ 'speed','rate','range','hp','damage','defense','projectiles','piercing','area',
+ 'knockback','taunt','sunder','precision','expose','disruption','momentum','chain',
+ 'burning','restless','velocity','rally','resonance','fortify','siphon','steadfast',
+ 'patience','resolve','ricochet','dash','dodge','backstep','disengage'
+]);
+const passives=new Set(['regen','bulwark','haste','focus','retaliation','aegis','inspiration']);
+function compatible({chassis:c}){
+ const w=c.weights;
+ return !(w.matchElimination||w.roundElimination||w.underdog)&&
+  c.passives.every(k=>passives.has(k))&&Object.entries(c.mods).every(([k,v])=>!v||modifiers.has(k));
+}
 function supported(s,dt){
  return dt<=.101&&s.units.length>=24&&s.units.length<=256&&s.workloadPolicy?.mode==='balanced'&&
  !s.combatLog&&!s.moduleTelemetry&&!s.decisionAudit&&!s.diagnostics&&
- s.units.every(u=>!u.chassis.passives.length&&Object.entries(u.chassis.mods).every(([k,v])=>!v||basic.has(k)));
+ s.units.every(compatible);
 }
 export function encounters(world,start=spawn){
  const {arena,epoch}=world,signal=new Int32Array(new SharedArrayBuffer(4));
- let worker,port,id=0,ready=false,closed=false,timer,commits=0,pending=false,misses=0;
+ let worker,port,id=0,ready=false,closed=false,timer,pending=false;
+ let commits=0,misses=0,timeouts=0,rejected=0,retryTick=0;
  function close(){
   if(closed)return;
   closed=true;ready=false;clearTimeout(timer);port?.close();
@@ -34,11 +48,7 @@ export function encounters(world,start=spawn){
   }catch{port2.close();close();}
  }
  function actions(s,dt){
-  if(closed||s!==world.state||s.arena!==arena||epoch!==world.epoch||!supported(s,dt))return;
-  const sides=split(s);
-  if(!sides)return;
-  if(!worker)launch();
-  if(!ready)return;
+  if(closed)return;
   // Never reuse a late reply. While the old job drains, stay local.
   if(pending){
    if(Atomics.load(signal,0)!==id)return;
@@ -47,25 +57,40 @@ export function encounters(world,start=spawn){
    if(stale?.id!==id||stale.error){close();return;}
    pending=false;
   }
+  if(s.tick<retryTick||s!==world.state||s.arena!==arena||epoch!==world.epoch||!supported(s,dt))return;
+  const sides=split(s);
+  if(!sides)return;
+  if(!worker)launch();
+  if(!ready)return;
   if(id===2147483647){close();return;}
-  let commit;
+  // Keep the heavier side on this thread to reduce waits and full replays.
+  const [localIds,remoteIds]=sides;
+  const deadline=performance.now()+85;
+  let commit,remote;
   try{
-   worker.postMessage({id:++id,job:snapshot(world,sides[0],dt)});
-   const local=decide(structuredClone(snapshot(world,sides[1],dt)),arena);
-   Atomics.wait(signal,0,id-1,40);
+   worker.postMessage({id:++id,job:snapshot(world,remoteIds,dt)});
+   const local=decide(structuredClone(snapshot(world,localIds,dt)),arena);
+   Atomics.wait(signal,0,id-1,Math.max(0,Math.min(40,deadline-performance.now())));
    if(Atomics.load(signal,0)!==id){
-    pending=true;
-    if(++misses>=3)close();
-    else timer=setTimeout(close,1000);
-    return;
+    pending=true;timeouts++;
+    // Cold workers can miss several deadlines while compiling the AI.
+    // Back off on repeated misses. A hung worker still has a hard stop.
+    if(++misses>=3)retryTick=s.tick+Math.min(60,5*2**Math.min(4,misses-3));
+    timer=setTimeout(close,1000);
+    // The local result is still isolated and valid. Recompute only the
+    // missing side from the same untouched world, then validate both.
+    remote=decide(structuredClone(snapshot(world,remoteIds,dt)),arena);
+   }else{
+    misses=0;
+    const reply=receiveMessageOnPort(port)?.message;
+    if(reply?.id!==id||Atomics.load(signal,0)!==id||reply.error){close();return;}
+    remote=reply.result;
    }
-   misses=0;
-   const reply=receiveMessageOnPort(port)?.message;
-   if(reply?.id!==id||Atomics.load(signal,0)!==id||reply.error){close();return;}
-   commit=stage(s,[reply.result,local]);
+   commit=stage(s,[remote,local]);
   }catch{close();return;}
-  if(commit){commits++;return commit();}
+  if(commit){if(!pending)commits++;return commit();}
+  rejected++;
  }
- return {world,close,get ready(){return ready;},get commits(){return commits;},
+ return {world,close,get timeouts(){return timeouts;},get rejected(){return rejected;},get ready(){return ready;},get commits(){return commits;},
   combat:(s,dt)=>tickWithActions(s,dt,actions)};
 }

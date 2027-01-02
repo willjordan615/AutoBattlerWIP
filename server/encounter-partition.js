@@ -34,7 +34,7 @@ export function split(s){
   weights[k]+=group.length**2;
  }
  if(sides.some(ids=>!units.some(u=>ids.has(u.id)&&u.owner!==1)))return;
- return sides;
+ return weights[0]>=weights[1]?sides:sides.reverse();
 }
 
 export function snapshot({state:s,roster},ids,dt){

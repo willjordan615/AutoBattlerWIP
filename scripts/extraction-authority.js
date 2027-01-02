@@ -10,9 +10,17 @@ import {equivalent} from '../tests/movement-checkpoint.js';
 
 const save=w=>captureWorld(w,extractionRate(),'K');
 const ticks=Number(process.argv[2]??60),epoch=Number(process.argv[3]??128);
-for(const posts of [5,2,1]){
+const advanced=process.argv[4]==='advanced';
+for(const posts of process.argv[5]?[Number(process.argv[5])]:[5,2,1]){
  const seed=createWorld(epoch),sites=seed.world.sites.filter(s=>s.kind==='start');
  for(let i=0;i<20;i++)command(join(seed,String(i),{goal:sites[i%posts].id}),{action:'Default',value:'Hostile'});
+ if(advanced)for(const u of seed.state.units){
+  const c=u.chassis;
+  if(c.type==='ranged')Object.assign(c.mods,{projectiles:2,piercing:1,velocity:1,dodge:1});
+  if(c.type==='rogue')Object.assign(c.mods,{dash:1,precision:1,backstep:1,siphon:1});
+  if(c.type==='bruiser')Object.assign(c.mods,{area:1,knockback:1,rally:1});
+  c.passives.push(c.type==='bruiser'?'inspiration':'regen');
+ }
  const initial=save(seed);
  const arms=[false,true].map(regional=>{
   const world=restoreWorld(initial).run;
@@ -42,7 +50,7 @@ for(const posts of [5,2,1]){
    times.sort((a,b)=>a-b);
    return {mean:times.reduce((a,b)=>a+b)/ticks,p95:times[Math.ceil(.95*ticks)-1],late:times.filter(t=>t>100).length,ready:movement.ready};
   });
-  console.log(JSON.stringify({epoch,posts,ticks,commits:p.commits-before,stats}));
+  console.log(JSON.stringify({epoch,posts,ticks,advanced,commits:p.commits-before,timeouts:p.timeouts,rejected:p.rejected,stats}));
   if(posts>1&&p.commits===before||!arms.every(a=>a.movement.ready))process.exitCode=1;
  }finally{for(const a of arms){a.pool?.close();a.movement.close();}}
 }
