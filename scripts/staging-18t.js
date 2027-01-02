@@ -12,15 +12,43 @@ import {PerformanceObserver} from 'node:perf_hooks';
 const gc=[];
 const observer=new PerformanceObserver(list=>gc.push(...list.getEntries()));
 observer.observe({entryTypes:['gc']});
+function queued(){
+ try{return Number(readFileSync('/proc/thread-self/schedstat','utf8').split(' ')[1])/1e6;}
+ catch{return NaN;}
+}
 function throttle(){
  try{return Number(readFileSync('/sys/fs/cgroup/cpu.stat','utf8').match(/throttled_usec (\d+)/)[1])/1000;}
  catch{return NaN;}
 }
 const thread=()=>{const c=process.threadCpuUsage?.();return c?(c.user+c.system)/1000:NaN;};
 import {availableParallelism} from 'node:os';
+// Alternate paired probes to reduce bias from changing combat density.
+// Ignore isolated scheduling spikes. Prefer local execution on a near tie.
+function adaptiveCombat(pool,local,clock=performance.now.bind(performance)){
+ let samples=[[],[]],hold=0,choice=1,lastDt;
+ const median=a=>a.sort((x,y)=>x-y)[2];
+ return (s,dt)=>{
+  if(!pool.ready)return pool.combat(s,dt);
+  if(lastDt!==dt){samples=[[],[]];hold=0;lastDt=dt;}
+  if(hold>0){
+   hold--;
+   return choice?pool.combat(s,dt):local(s,dt);
+  }
+  const n=samples[0].length+samples[1].length;
+  const useRegion=Number(n%4===0||n%4===3);
+  const start=clock();
+  const result=useRegion?pool.combat(s,dt):local(s,dt);
+  samples[useRegion].push(clock()-start);
+  if(n===9){
+   choice=Number(median(samples[1])<median(samples[0])*.95);
+   samples=[[],[]];hold=Math.round(2/dt);
+  }
+  return result;
+ };
+}
 const now=()=>performance.now(),epoch=129;
 if(process.env.RAILWAY_ENVIRONMENT_ID!=='01a99b77-830c-4c02-8957-6b8336dbbd60')throw Error('Staging only');
-console.log('U18 start',process.version,availableParallelism());
+console.log('U18A start',process.version,availableParallelism());
 let current;
 const arena=createWorld(epoch).arena;
 const binding={epoch,arena,get state(){return current.state;},get roster(){return current.roster;}};
@@ -50,9 +78,10 @@ const initial=captureWorld(seed,extractionRate(),'stress');
  const reject=workers.rejected;
  const rows=[];
  let before,after;
+ const step=regional==='adaptive'?adaptiveCombat(pool,tick):pool?.combat??tick;
  function combat(s,dt){
   before=now();
-  (pool?.combat??tick)(s,dt);
+  step(s,dt);
   after=now();
  }
  let dead=[],events=[],seq=0,last=0,bytes=0,commits=0,recovered=0,timeouts=0;
@@ -66,7 +95,7 @@ const initial=captureWorld(seed,extractionRate(),'stress');
    if(i===hz+1)due=now();
    if(i>hz&&due>now())await delay(due-now());
    if(i>hz)due+=1000/hz;
-   const base=throttle(),cpuStart=process.cpuUsage(),main=thread(),miss=workers.timeouts,hit=workers.commits;
+   const queue=queued(),base=throttle(),cpuStart=process.cpuUsage(),main=thread(),miss=workers.timeouts,hit=workers.commits;
    const start=now();
    dead.push(...movement.run(()=>advance(run,i/hz,1/hz,combat)));
    for(const e of run.state.visualEvents)events.push({...e,eventSeq:++seq});
@@ -84,7 +113,7 @@ const initial=captureWorld(seed,extractionRate(),'stress');
    if(i>hz){
     const stop=now(),used=process.cpuUsage(cpuStart);
     rows.push({start,stop,i,ms:stop-start,combat:after-before,world:end-after+before-start,frame:stop-end,
-     thread:thread()-main,cpu:(used.user+used.system)/1000,throttle:throttle()-base,timeout:workers.timeouts-miss,commit:workers.commits-hit});
+     queued:queued()-queue,thread:thread()-main,cpu:(used.user+used.system)/1000,throttle:throttle()-base,timeout:workers.timeouts-miss,commit:workers.commits-hit});
    }
    if(pool&&i===1&&posts>1)for(let j=0;j<200&&!pool.ready;j++)await delay(10);
    if(pool&&i===hz){commits=pool.commits;recovered=pool.recovered;timeouts=pool.timeouts;}
@@ -96,15 +125,15 @@ const initial=captureWorld(seed,extractionRate(),'stress');
    delete r.start;delete r.stop;
   }
   gc.length=0;
-  const samples=rows.map(r=>r.ms);
-  console.log('U18 row '+JSON.stringify({squads,posts,regional,hz,block,bytes,samples,stalls},
+  const samples=rows.map(r=>r.ms),committed=rows.reduce((sum,r)=>sum+r.commit,0);
+  console.log('U18A row '+JSON.stringify({squads,posts,regional,hz,block,bytes,committed,samples,stalls},
    (_,v)=>typeof v==='number'?Math.round(v*10)/10:v));
  }finally{current=null;}
 }
 try{
  await fight(20,2,true,-1);
- for(const [n,hz] of [[20,10],[20,15],[40,10]]){
-  for(const [block,on] of [false,true,true,false].entries())await fight(n,2,on,block,hz);
+ for(const [n,hz] of [[40,10],[20,15],[20,10],[40,10],[20,15],[20,10]]){
+  for(const [block,on] of [true,'adaptive','adaptive',true].entries())await fight(n,2,on,block,hz);
  }
- console.log('U18 complete');
+ console.log('U18A complete');
 }finally{observer.disconnect();movement.close();workers.close();}
