@@ -10,7 +10,7 @@ export function extractionRoute({extractionBank:bank,extractionEntries:entries,e
  function start(){
   const w=new Worker(new URL('./extraction-worker.js',import.meta.url),{workerData:{stock:stock.read(),world:checkpoint.read()}});
   let failed=false;
-  w.on('message',({key,text,posts,rejected,worldCheckpoint,depletion,effects,shutdown})=>{
+  w.on('message',({key,text,posts,playing,rejected,worldCheckpoint,depletion,effects,shutdown})=>{
    if(worker!==w||failed)return;
    try{
     if(worldCheckpoint){
@@ -29,14 +29,8 @@ export function extractionRoute({extractionBank:bank,extractionEntries:entries,e
     }
     const res=streams.get(key);
     if(!res)return;
-    const frame=JSON.parse(text);
-    if(!frame.error){
-     res.admission=posts?{epoch:frame.epoch,posts}:null;
-     if(posts)frame.squads=entries.list(key,frame.epoch);
-     const saved=bank.read(key);frame.bankTotal=saved.total;
-     if(!frame.active||frame.done)frame.result=saved.result??frame.result;
-    }
-    res.write('data: '+JSON.stringify(frame)+'\n\n');
+    const payload=clientFrame(text,playing,posts,key,res,bank,entries);
+    res.write('data: '+payload+'\n\n');
    }catch(error){
     // Do not expose frames or awards from a world whose durable write failed.
     failed=true;console.error('Extraction persistence failed',error);
@@ -119,4 +113,24 @@ export function extractionRoute({extractionBank:bank,extractionEntries:entries,e
   if(w)void w.terminate();
  };
  return handle;
+}
+
+// The worker has already encoded the full private view. During play only
+// the latest account balance needs to be added on the server thread.
+export function clientFrame(text,playing,posts,key,stream,bank,entries){
+ if(playing){
+  stream.admission=null;
+  const total=bank.read(key).total;
+  if(total===undefined)return text;
+  return text.slice(0,-1)+',"bankTotal":'+JSON.stringify(total)+'}';
+ }
+ // Lobby, settlement and error frames have different merge rules.
+ const frame=JSON.parse(text);
+ if(frame.error)return text;
+ stream.admission=posts?{epoch:frame.epoch,posts}:null;
+ if(posts)frame.squads=entries.list(key,frame.epoch);
+ const saved=bank.read(key);
+ frame.bankTotal=saved.total;
+ if(!frame.active||frame.done)frame.result=saved.result??frame.result;
+ return JSON.stringify(frame);
 }

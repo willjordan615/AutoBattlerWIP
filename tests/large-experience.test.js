@@ -13,7 +13,7 @@ test('roomy audit is scoped to large viewports and loads after B6',()=>{
   assert.match(query[1],/min-width:(700|760|1101)px/);
   assert.match(query[1],/min-height:(600|700)px|min-width:1101px/);
  }
- assert.ok(read('index.html').includes('interface-polish.css?v=extraction-gzip-639'));
+ assert.ok(read('index.html').includes('interface-polish.css?v=extraction-stream-640'));
  assert.ok(read('expedition.html').includes('viewport.css?v=b78-634'));
 });
 test('roomy combat does not let an expanded inspector take the playback lane',()=>{
