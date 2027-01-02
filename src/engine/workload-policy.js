@@ -6,6 +6,7 @@ import {localTargetEnemies,nearbyTargetBodies} from './target-neighborhood.js?v=
 import {distance,attackLine} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {batchedFinalists} from './batched-target-plan.js';
+import {arenaSupportDamage} from './target-geometry.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 
 const presets=Object.freeze({
@@ -88,10 +89,12 @@ function createCheapRank(state,u,context){
 // and actual available attacks; all finalists use the original full scorer.
 export function shortlistTargets(state,u,enemies,context,policy){
  if(!policy||enemies.length<=policy.shortlist)return enemies;
- const {st}=context,rankOf=createCheapRank(state,u,context);
+ const {st}=context,baseRank=createCheapRank(state,u,context);
+ const rankOf=context.squadThreat?(e,d,ratio,es)=>baseRank(e,d,ratio,es)+
+  (u.chassis.weights.threat||0)*arenaSupportDamage(state,e,context)/30:baseRank;
  const planned=batchedFinalists(state,u,enemies,context,policy,(e,d)=>rankOf(e,d,Math.max(0,Math.min(1,e.hp/e.maxHp)),context.statsFor(e)));
  if(planned){workloadCount(state,'shortlists');workloadCount(state,'candidatesSeen',enemies.length);workloadCount(state,'finalists',planned.length);return planned;}
- const rankCutoff=createRankCutoff(state,u,enemies,context),verifyPruning=state.targetRankPruning==='verify';
+ const rankCutoff=context.squadThreat?null:createRankCutoff(state,u,enemies,context),verifyPruning=state.targetRankPruning==='verify';
  const seed=rankCutoff?seedRankCutoff(state,u,enemies,context,policy,rankOf):null;
  if(seed?.invalid)return enemies;
  let cutoffThreshold=seed?.threshold??-Infinity,cutoffNearest=seed?.nearest??Infinity;

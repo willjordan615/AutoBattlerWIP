@@ -56,6 +56,21 @@ export function createTargetGeometry(state,shared=false){
  return {team,nearestOther};
 }
 
+// Use the same per-hit damage scale as individual threat. A distant or
+// disabled teammate cannot help. Bound support to about one extra strong
+// attack so larger squads don't override immediate combat opportunities.
+export function arenaSupportDamage(state,e,context){
+ const team=context.geometry.team(e.owner);
+ if(team.length<2)return 0;
+ let damage=0;
+ for(const ally of team){
+  if(ally===e||ally.hp<=0||ally.stasisUntil>state.time)continue;
+  const gap=distance(e,ally);
+  if(gap<200)damage+=context.statsFor(ally).damage*(1-gap/200);
+ }
+ return Math.min(20,damage);
+}
+
 // Live engagement watch: zero-contribution enemies need no sight query.
 export function engagementWatchPressure(state,u,enemies){
  return localTargetEnemies(state,u,enemies,30,'threat').reduce((sum,e)=>{

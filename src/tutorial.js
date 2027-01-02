@@ -2,7 +2,7 @@
 import {catalog,assign,legal,canEquip} from './headless.js?v=engine-360-r16';
 import {makeChassis} from './simulation.js?v=engine-360-r16';
 
-export const TUTORIAL_SEED=417;
+export const TUTORIAL_SEED=1847;
 export const TUTORIAL_ROUNDS=4;
 const lessons=[
  {title:'An uphill battle',draft:'Choose an upgrade and watch your fighter act independently.',objective:'Choose a module, assign it to your fighter and confirm. Watch how your fighter moves, chooses targets and attacks without your input.',rules:'Four teams start with 100 match HP. Each round begins with a shared draft: each player takes one offer or passes, and claimed offers cannot be taken again. Battles last up to 30 seconds. The veteran rivals in this exhibition are intentionally much stronger than you.',observe:'Notice the fighter health bars in combat and the separate match HP standings. Losing a battle is not the same as being eliminated from the match.',result:'A round loss is not a match loss. Fighter health resets before the next battle; match HP carries over.'},

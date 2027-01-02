@@ -1,7 +1,7 @@
 // Own consent controls, anonymous analytics and first-use notice; no match mutations.
-import {performanceTelemetry,performancePreference,setPerformancePreference} from './performance-telemetry.js?v=arena-order-641';
+import {performanceTelemetry,performancePreference,setPerformancePreference} from './performance-telemetry.js?v=squad-threat-642';
 import {telemetryPreference,setTelemetryPreference,telemetryNoticeSeen,completeTelemetryNotice,isTelemetryKey} from '../telemetry-preferences.js?v=2026-12-20-population-rate-6122';
-import {analyticsPreference,createPlayAnalytics} from '../play-analytics.js?v=arena-order-641';
+import {analyticsPreference,createPlayAnalytics} from '../play-analytics.js?v=squad-threat-642';
 export function createGameTelemetry({$,getActivity,getOnline,scenePending,isArmoryBusy,discoverQuick,syncWake}){
  const analytics=createPlayAnalytics();
  const draftStatsPreference=()=>telemetryPreference('draft');

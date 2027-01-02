@@ -1,1 +1,1 @@
-export const RELEASE='2027-01-02-arena-order-641';
+export const RELEASE='2027-01-02-squad-threat-642';
