@@ -3,7 +3,7 @@ import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Movement orchestration; local scoring, deliberate maneuvers and exposed recovery have independent owners.
 import {routeAppraisalEnabled,engagementPoints} from './engagement-route.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
-import {movementLine,distance,rectHit,clamp,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
+import {movementLine,distance,blockedLanding,clamp,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {reachableCorner,actorClearance,clearanceContext,navigationPath,navigationCost,physicalLineClear,recoverClearance} from './navigation.js?v=navmesh1';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {cooperativeEngagement,positionScore,positionScoreContext,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r16';
@@ -113,7 +113,7 @@ function chooseMovementCore(state,u,target,st,enemies,dt){
   const d=distance(u,leader),radius=radiusOf(u)+radiusOf(leader)+55;
   if(d>radius+45){
    const p={x:leader.x+(u.x-leader.x)*radius/d,y:leader.y+(u.y-leader.y)*radius/d};
-   if(distance(p,target)<distance(u,target)-15&&p.x>=20+r&&p.x<=arenaRight(arena)-r&&p.y>=20+r&&p.y<=arenaBottom(arena)-r&&!terrainLayer(arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o)))teamSupport={point:p,allyId:leader.id,enemyId:target.id,mode:'formation'};
+   if(distance(p,target)<distance(u,target)-15&&p.x>=20+r&&p.x<=arenaRight(arena)-r&&p.y>=20+r&&p.y<=arenaBottom(arena)-r&&!blockedLanding(arena,p,r))teamSupport={point:p,allyId:leader.id,enemyId:target.id,mode:'formation'};
   }
  }
  // Do not choose a fresh support goal that exposes the fighter more than its current position.
@@ -157,7 +157,7 @@ function chooseMovementCore(state,u,target,st,enemies,dt){
   let chosen=null,best=-Infinity;const context=positionScoreContext(state,u,enemies);
   for(const p of points){
    if(p.x<20+r||p.x>arenaRight(arena)-r||p.y<20+r||p.y>arenaBottom(arena)-r)continue;
-   if(terrainLayer(arena,'voluntary').some(o=>rectHit(p.x,p.y,r+1,o)))continue;
+   if(blockedLanding(arena,p,r+1))continue;
    if(!attackLine(p,target,arena,st,recovering?2:0))continue;
     if(recovering&&distance(p,u.terrainRecovery)<24)continue;
    const route=navigationPath(u,p,arena,r);
@@ -194,7 +194,7 @@ function chooseMovementCore(state,u,target,st,enemies,dt){
    for(const a of options){
     const p={x:clamp(u.x+Math.cos(a)*Math.max(35,st.radius*3),20+r,arenaRight(arena)-r),
              y:clamp(u.y+Math.sin(a)*Math.max(35,st.radius*3),20+r,arenaBottom(arena)-r)};
-    if(!terrainLayer(arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o))&&navigationPath(u,p,arena,r)?.length===1){
+    if(!blockedLanding(arena,p,r)&&navigationPath(u,p,arena,r)?.length===1){
      const score=positionScore(state,u,target,p,st,enemies,getEncirclement(),context)-clearanceAt(p,.25)*.05-distance(p,target)*.012;
      if(score>bestEscapeScore){bestEscapeScore=score;bestEscape=p;}
     }
@@ -205,7 +205,7 @@ function chooseMovementCore(state,u,target,st,enemies,dt){
  const valid=(dir)=>{
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
   return p.x>=20+r&&p.x<=arenaRight(arena)-r&&p.y>=20+r&&p.y<=arenaBottom(arena)-r
-   &&movementLine(u,p,arena,0)&&terrainLayer(arena,'voluntary').every(o=>!rectHit(p.x,p.y,r,o));
+   &&movementLine(u,p,arena,0)&&!blockedLanding(arena,p,r);
  };
  const steer=(goal,committed=false)=>{
   const context=committed?null:positionScoreContext(state,u,enemies),clearanceAt=clearanceContext(state,u);

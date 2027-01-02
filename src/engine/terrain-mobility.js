@@ -1,8 +1,8 @@
 // Game-only terrain traversal policy. A protected burst is not a wall pass,
 // a safe landing in lethal terrain, or ordinary attack invulnerability.
 import {radiusOf} from './config.js?v=engine-360-r16';
-import {distance,rectHit,movementLine} from './geometry.js?v=engine-360-r16';
-import {terrainLayer,runtimeTerrainLayers,terrainContains,terrainActive,terrainInterval} from './terrain.js?v=engine-360-r16';
+import {distance,blockedLanding,movementLine} from './geometry.js?v=engine-360-r16';
+import {runtimeTerrainLayers,terrainContains,terrainActive,terrainInterval} from './terrain.js?v=engine-360-r16';
 import {physicalLineClear} from './navigation.js?v=navmesh1';
 export const TERRAIN_MOBILITY=Object.freeze({
  dash:Object.freeze({transit:true,groundProtection:.13}),
@@ -13,10 +13,10 @@ export const TERRAIN_MOBILITY=Object.freeze({
 export function terrainUtilityClear(state,u,p,key){
  const arena=state.arena,r=radiusOf(u)+3;
  if(!arena.terrain?.length||!TERRAIN_MOBILITY[key]?.transit)
-  return movementLine(u,p,arena,r)&&!terrainLayer(arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o));
+  return movementLine(u,p,arena,r)&&!blockedLanding(arena,p,r);
  if(!physicalLineClear(u,p,arena,r))return false;
  // Always require a nonlethal landing, even for a currently inactive pit.
- return !terrainLayer(arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o));
+ return !blockedLanding(arena,p,r);
 }
 export function recordTerrainTransit(state,u,from,key){
  const policy=TERRAIN_MOBILITY[key];

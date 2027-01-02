@@ -33,16 +33,34 @@ test('dedicated movement preserves crowded combat after checkpoint restore',asyn
  assert.equal(pool.ready,false);
 });
 
-test('stalled helper falls back mid-step without replaying combat',()=>{
+test('late sweeps drain before reuse, stale rows are ignored and a hung helper retires',()=>{
  const world=fight(),control=fight(),worker=new EventEmitter();
- let stopped=0;
+ let stopped=0,data,now=0;
  worker.terminate=async()=>{stopped++;};
- const pool=movementWorker(world,()=>worker);
+ const pool=movementWorker(world,d=>{data=d;return worker;},()=>now);
  pool.run(()=>{});
  worker.emit('message','ready');
  assert.ok(pool.ready);
- advance(control,.1,.1);
- pool.run(()=>advance(world,.1,.1));
+ const step=i=>{
+  advance(control,i/10,.1);
+  pool.run(()=>advance(world,i/10,.1));
+  assert.ok(equivalent(save(world),save(control)));
+ };
+ step(1);
+ assert.equal(pool.sweeps,1);
+ const original=data.data.slice();
+ now=50;
+ step(2);
+ assert.deepEqual(data.data,original);
+ assert.equal(pool.sweeps,1);
+ // Simulate a late completion with unusable results for generation one.
+ data.out.fill(NaN);
+ data.signal.fill(1,1);
+ step(3);
+ assert.equal(pool.sweeps,2);
+ assert.ok(pool.ready);
+ now=1051;
+ step(4);
  assert.equal(stopped,1);
  assert.equal(pool.ready,false);
  assert.ok(equivalent(save(world),save(control)));
