@@ -1,5 +1,5 @@
 import {doodadCatalog} from "./doodad-catalog.js?v=story-scenes1";
-import {X,Y} from './map.js?v=extraction-sustained-636';
+import {X,Y} from './map.js?v=extraction-broadcast-637';
 import {scale} from './travel.js?v=navmesh1';
 export const encounterNames={warden:'Iron Warden',oracle:'Mire Oracle',carrier:'Treasure bearer',bell:'Settlement bell',cache:'Rare cache',ringer:'Bell-ringer'};
 const eventColors={warden:'#ffb775',oracle:'#c3afff',carrier:'#f8d25c',bell:'#a5e6ec',cache:'#f8d25c',ringer:'#a5e6ec'};

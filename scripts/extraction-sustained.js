@@ -4,7 +4,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {createWorld,join,advance} from '../server/extraction-world.js';
 import {movementWorker} from '../server/extraction-movement.js';
 import {encounters} from '../server/extraction-encounters.js';
-import {snapshot} from '../server/extraction-stream.js';
+import {snapshotBatch} from '../server/extraction-stream.js';
 import {captureWorld,restoreWorld} from '../server/extraction-checkpoint.js';
 import {extractionRate} from '../server/extraction-rate.js';
 
@@ -42,8 +42,9 @@ for(let block=0;block<blocks;block++){
    const end=now();
    if(Math.floor(i*4/5)>last){
     last=Math.floor(i*4/5);
+    const batch=snapshotBatch(run,events,dead);
     for(const key of keys){
-     const text=JSON.stringify(snapshot(run,run.parties.get(key),events,dead,i%10===0));
+     const text=batch(run.parties.get(key),i%10===0);
      if(i>10)bytes+=Buffer.byteLength(text);
     }
     dead=[];events=[];

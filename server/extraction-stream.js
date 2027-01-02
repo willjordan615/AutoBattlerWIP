@@ -25,19 +25,52 @@ function actor(u,seat){
 }
 const cacheValue=c=>c.refillAt!=null?-1:c.items.reduce((n,i)=>Math.max(n,i.value),0);
 const itemVisual=({name,kind,value})=>({name,kind,value});
-export function snapshot(r,p,events=[],dead=[],inventory=true){
+function publicFrame(r){
  const cells=occupancy(r.parties.values());
  const data={epoch:r.epoch,seed:r.seed,left:Math.ceil(lifetime-r.clock),events:eventFrame(r),dusk:dusk(r.clock)>0,count:[...cells.values()].reduce((n,a)=>n+a.length,0)};
  // Only availability of the two advertised prizes is public.
  data.claimed=sources(r.stock.cycle,r.clock).reduce((bits,site,i)=>
   r.stock.caches.get(site.id).refillAt==null?bits:bits|(1<<i),0);
+ return {cells,data};
+}
+function carriedWealth(r){
+ const wealth=new Map();
+ for(const party of r.parties.values())for(const item of party.bag.items){
+  if(item.kind==='relic'||item.kind==='treasure')wealth.set(item.looterId,(wealth.get(item.looterId)??0)+item.value);
+ }
+ return wealth;
+}
+
+export function snapshot(r,p,events=[],dead=[],inventory=true){
+ return view(r,p,events,dead,inventory);
+}
+
+// One synchronous broadcast only. Every recipient still supplies its own
+// visibility, relations, inventory, activities and event filters.
+export function snapshotBatch(r,events=[],dead=[]){
+ const frame={...publicFrame(r),wealth:carriedWealth(r),outdoor:outdoorSites(r.world),
+  units:new Map(),shots:new Map(),events:new Map()};
+ return (p,inventory=true)=>view(r,p,events,dead,inventory,frame);
+}
+
+function encoded(cache,item,project){
+ let text=cache.get(item);
+ if(text===undefined){
+  text=JSON.stringify(project(item));
+  cache.set(item,text);
+ }
+ return text;
+}
+function view(r,p,events,dead,inventory,frame){
+ const {cells,data}=frame??publicFrame(r);
  if(!p){
-  data.occupied=r.world.sites.filter(site=>{
+  const occupied=r.world.sites.filter(site=>{
    if(site.kind!=='start')return false;
    const pos=deploy(site.id);
    return r.state.units.some(u=>u.owner!==1&&u.hp>0&&Math.hypot(u.x-pos.x,u.y-pos.y)<800);
   }).map(site=>site.id);
-  return data;
+  const lobby={...data,occupied};
+  return frame?JSON.stringify(lobby):lobby;
  }
  const {state,team,bag,owner,order,queue,stance,message,done}=p;
  const n=team.length?cells.get(chunkOf(team[Math.floor(team.length/2)]))?.length:0;
@@ -52,21 +85,19 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
    override:p.overrides.has(u.partyId),alert:defending(p,u.partyId)});
  }
  // Show only coarse carried wealth on currently visible contacts.
- const wealth=new Map();
- for(const party of r.parties.values())for(const item of party.bag.items){
-  if(item.kind==='relic'||item.kind==='treasure')wealth.set(item.looterId,(wealth.get(item.looterId)??0)+item.value);
- }
+ const wealth=frame?.wealth??carriedWealth(r);
  const ids=new Set(units.map(u=>u.id));
  const local=e=>team.some(u=>Math.hypot(u.x-e.x,u.y-e.y)<760);
  const shown=events.filter(e=>ids.has(e.sourceId)||ids.has(e.targetId)||local(e));
- const projectiles=state.projectiles.filter(local).map(({source,...q})=>({...q,owner:q.owner===owner?0:q.owner===1?1:2,source:source&&actor(source,owner)}));
+ const projectiles=state.projectiles.filter(local);
+ const shot=({source,...q})=>({...q,owner:q.owner===owner?0:q.owner===1?1:2,source:source&&actor(source,owner)});
  const {value,potions,until,patientName}=bag;
  const drops=bag.drops.filter(d=>d.owner===p.runId||spotted(r.arena,team,d));
  const cargo=cargoFrame(bag,team),autoExtract=idleExitAdvice(p,r.clock,cargo);
  const payload={value,potions,until,patientName,cargo,autoExtract,patient:bag.patient?{hp:bag.patient.hp}:null,
   droppedValue:drops.reduce((n,d)=>n+(d.owner===p.runId?d.value:0),0),
   drops:drops.map(({x,y,value,items})=>({x,y,value,items:items.slice().sort((a,b)=>b.value-a.value).slice(0,4).map(itemVisual)}))};
- const outdoor=outdoorSites(r.world);
+ const outdoor=frame?.outdoor??outdoorSites(r.world);
  if(inventory){
   payload.items=bag.items;
   payload.caches=[...bag.caches].filter(([id])=>!outdoor.some(s=>s.id===id)).map(([id,c])=>[id,c.cycle,...containers(c).map(cacheValue)]);
@@ -82,8 +113,24 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
   const c=bag.caches.get(s.id);
   return {id:s.id,empty:c.refillAt!=null,start:c.search?.start??null,value:cacheValue(c),...(s.fixture==='bell'?{bellReward:!!c.bellReward,bellPhase:c.bellPhase??null,bellRemaining:c.bellRemaining??0}:{})};
  });
- return {...data,environment:done?[]:environmentFrame(r,team),clues:done?[]:clueFrame(r,team),sounds:done?[]:soundFrame(r,team),stashes,loot:lootFrame(bag,state.time,e=>e.owner===p.runId||spotted(r.arena,team,e)&&spotted(r.arena,team,{x:e.tx,y:e.ty})),furnitureRoom:interior?.id,furniture,active:true,gate:gateStatus(p),risk:{secured:p.risk.secured,escaped:p.risk.escaped,dead:p.risk.dead,recovered:p.risk.recovered},result:p.result,relations,hostile:p.hostile,hostility:p.hostility,priority:p.priority,directive:p.directive,rallyReceipt:p.rallyReceipt,runId:p.runId,done,message:autoExtract?message+' · Auto exit '+Math.floor(autoExtract.seconds/60)+':'+String(autoExtract.seconds%60).padStart(2,'0')+' if idle':message,stance,order,queue,room:p.room?.id,bag:payload,
-  wave:!!wave(n,r.clock),units:units.map(u=>({...actor(u,owner),partyId:u.partyId,...(u.owner===owner?{activity:fighterActivity(p,u)}:{}),wealth:Math.min(3,Math.ceil((wealth.get(u.id)??0)/75))})),tick:state.tick,time:state.time,
-  dead:dead.filter(u=>u.owner===owner||team.some(h=>h.hp>0&&visible(r.arena,h,u))).map(u=>actor(u,owner)),
-  projectiles,visualEvents:shown,zones:state.zones.filter(local)};
+ const header={...data,environment:done?[]:environmentFrame(r,team),clues:done?[]:clueFrame(r,team),sounds:done?[]:soundFrame(r,team),stashes,loot:lootFrame(bag,state.time,e=>e.owner===p.runId||spotted(r.arena,team,e)&&spotted(r.arena,team,{x:e.tx,y:e.ty})),furnitureRoom:interior?.id,furniture,active:true,gate:gateStatus(p),risk:{secured:p.risk.secured,escaped:p.risk.escaped,dead:p.risk.dead,recovered:p.risk.recovered},result:p.result,relations,hostile:p.hostile,hostility:p.hostility,priority:p.priority,directive:p.directive,rallyReceipt:p.rallyReceipt,runId:p.runId,done,message:autoExtract?message+' · Auto exit '+Math.floor(autoExtract.seconds/60)+':'+String(autoExtract.seconds%60).padStart(2,'0')+' if idle':message,stance,order,queue,room:p.room?.id,bag:payload,
+  wave:!!wave(n,r.clock)};
+ const unit=u=>({...actor(u,owner),partyId:u.partyId,...(u.owner===owner?{activity:fighterActivity(p,u)}:{}),wealth:Math.min(3,Math.ceil((wealth.get(u.id)??0)/75))});
+ const timing={tick:state.tick,time:state.time};
+ const fallen=dead.filter(u=>u.owner===owner||team.some(h=>h.hp>0&&visible(r.arena,h,u))).map(u=>actor(u,owner));
+ const zones=state.zones.filter(local);
+ if(!frame)return {...header,units:units.map(unit),...timing,dead:fallen,projectiles:projectiles.map(shot),visualEvents:shown,zones};
+
+ // Only non-owner projections are interchangeable. A projectile and
+ // its source may have different owners. Never reuse either private view.
+ const rows=units.map(u=>u.owner===owner?JSON.stringify(unit(u)):encoded(frame.units,u,unit));
+ const shots=projectiles.map(q=>q.owner===owner||q.source?.owner===owner?
+  JSON.stringify(shot(q)):encoded(frame.shots,q,shot));
+ const visuals=shown.map(e=>encoded(frame.events,e,identity));
+ // Join complete JSON values in the same field order as snapshot().
+ // All variable content goes through JSON.stringify, including text fields.
+ return JSON.stringify(header).slice(0,-1)+',"units":['+rows.join(',')+'],'+
+  JSON.stringify({...timing,dead:fallen}).slice(1,-1)+',"projectiles":['+shots.join(',')+
+  '],"visualEvents":['+visuals.join(',')+'],"zones":'+JSON.stringify(zones)+'}';
 }
+const identity=value=>value;
