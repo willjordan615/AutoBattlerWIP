@@ -143,3 +143,19 @@ test('goal-directed travel executes a planned Dash with real cooldown and terrai
  assert.ok(u.x>=208);assert.ok(u.mobilityCd.dash>0);
  assert.equal(u.revisedMobilityKey,'dash');
 });
+
+test('sight-only patches leave walk costs exact, including dynamic damage and mixed ground',()=>{
+ const path=[{x:220,y:200},{x:275,y:222}];
+ function walk(terrain){
+  const {state,u}=fixture(...terrain);
+  state.zones=[{x:210,y:200,owner:9,dps:12,radius:20,until:999}];
+  return forecastWalk(state,u,path);
+ }
+ const fog=zone(['obscure'],80,100,300,300);
+ const mixed=[zone(['slow']),zone(['damage'],135)];
+ assert.deepEqual(walk([fog]),walk([]));
+ assert.ok(walk([fog]).damage>0);
+ assert.deepEqual(walk([fog,...mixed]),walk(mixed));
+ assert.ok(walk(mixed).seconds>walk([]).seconds);
+ assert.equal(walk([fog,zone(['lethal'])]).seconds,Infinity);
+});

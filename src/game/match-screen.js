@@ -1,5 +1,5 @@
 // match screen for the persistent game controller.
-import {performanceTelemetry} from '../browser/performance-telemetry.js?v=movement-worker-633';
+import {performanceTelemetry} from '../browser/performance-telemetry.js?v=extraction-grid-634';
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
 import {TUTORIAL_ROUNDS} from '../tutorial.js?v=2026-12-20-population-rate-6122';
 import {renderDraftView,renderOpponentBuilds} from '../browser/draft-view.js?v=b13-627';

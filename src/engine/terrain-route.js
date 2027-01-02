@@ -16,6 +16,9 @@ const legal=(arena,p,r)=>p.x>=20+r&&p.x<=arenaRight(arena)-r&&p.y>=20+r&&p.y<=ar
 const dashRange=u=>unimpededTerrainSpeed(u,stats(u).speed)*.4*UTILITY_MOVE_SCALE*1.35;
 export function forecastWalk(state,u,path,from=u,start=state.time){
  const layers=runtimeTerrainLayers(state.arena),speed=Math.max(1,unimpededTerrainSpeed(u,stats(u).speed));
+ // Visibility and collision are handled elsewhere. Only these regions can
+ // change a walk forecast. Keep their order and all dynamic zone checks.
+ const groundRegions=(layers?.regions||[]).filter(o=>o.lethal||o.damagePerSecond||o.speedMultiplier!==1);
  const radius=radiusOf(u);
  let seconds=0,damage=0,protectedSeconds=0,a=from;
  for(const b of path){
@@ -32,7 +35,7 @@ export function forecastWalk(state,u,path,from=u,start=state.time){
   }
   for(let i=0;i<n;i++){
    const f=(i+.5)/n,p={x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f};
-   const zones=(layers?.regions||[]).filter(o=>inside(p,o));
+   const zones=groundRegions.filter(o=>inside(p,o));
    let scale=1;
    for(const o of zones)if(terrainActive(o,start+seconds)){
     const m=o.speedMultiplier;scale*=m<1?1-(1-m)*(1-resolveResistance(u)):m;
