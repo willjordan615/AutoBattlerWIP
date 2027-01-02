@@ -4,7 +4,7 @@ import {EventEmitter} from 'node:events';
 import {createWorld,join,advance} from '../server/extraction-world.js';
 import {captureWorld,restoreWorld} from '../server/extraction-checkpoint.js';
 import {extractionRate} from '../server/extraction-rate.js';
-import {encounters,recoverRegion} from '../server/extraction-encounters.js';
+import {encounters,recoverRegion,regionalEnabled} from '../server/extraction-encounters.js';
 import {decide} from '../server/encounter-actions.js';
 import {equivalent} from './movement-checkpoint.js';
 
@@ -50,3 +50,9 @@ for(const mode of ['during clone','during actions','wrong generation','error']){
   }finally{pool.close();data?.port.close();}
  });
 }
+
+test('regional processing defaults on and retains the operations override',()=>{
+ assert.equal(regionalEnabled({}),true);
+ assert.equal(regionalEnabled({EXTRACTION_REGIONAL_WORKER:'1'}),true);
+ assert.equal(regionalEnabled({EXTRACTION_REGIONAL_WORKER:'0'}),false);
+});

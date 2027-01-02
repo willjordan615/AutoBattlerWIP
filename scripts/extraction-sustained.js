@@ -3,7 +3,7 @@
 import {setTimeout as delay} from 'node:timers/promises';
 import {createWorld,join,advance} from '../server/extraction-world.js';
 import {movementWorker} from '../server/extraction-movement.js';
-import {encounters} from '../server/extraction-encounters.js';
+import {encounters,regionalEnabled} from '../server/extraction-encounters.js';
 import {snapshotBatch} from '../server/extraction-stream.js';
 import {captureWorld,restoreWorld} from '../server/extraction-checkpoint.js';
 import {extractionRate} from '../server/extraction-rate.js';
@@ -25,7 +25,7 @@ for(const {chassis:c} of seed.state.units){
  if(c.type!=='bruiser')for(const key of c.passives)c.mods[key]=1;
 }
 const initial=captureWorld(seed,extractionRate(),'stress');
-const regional=process.env.EXTRACTION_REGIONAL_WORKER==='1';
+const regional=regionalEnabled();
 const now=()=>performance.now();
 for(let block=0;block<blocks;block++){
  const {run}=restoreWorld(initial),movement=movementWorker(run),pool=regional?encounters(run):null;

@@ -24,6 +24,7 @@ function supported(s,dt){
  !s.combatLog&&!s.moduleTelemetry&&!s.decisionAudit&&!s.diagnostics&&
  s.units.every(compatible);
 }
+export const regionalEnabled=(env=process.env)=>env.EXTRACTION_REGIONAL_WORKER!=='0';
 export function encounters(world,start=spawn,recover=recoverRegion){
  const {arena,epoch}=world,signal=new Int32Array(new SharedArrayBuffer(8));
  let worker,port,id=0,ready=false,closed=false,timer,pending=false;

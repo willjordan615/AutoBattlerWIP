@@ -1,4 +1,4 @@
-import {encounters} from './extraction-encounters.js';
+import {encounters,regionalEnabled} from './extraction-encounters.js';
 import {movementWorker} from './extraction-movement.js';
 import {captureWorld,restoreWorld,checkpointInterval} from './extraction-checkpoint.js';
 import {randomUUID} from 'node:crypto';
@@ -47,7 +47,7 @@ function clock(now){
  if(movement?.world!==run&&process.env.EXTRACTION_MOVEMENT_WORKER!=="0"){
   movement?.close();movement=movementWorker(run);
  }
- if(regional?.world!==run&&process.env.EXTRACTION_REGIONAL_WORKER==='1'){
+ if(regional?.world!==run&&regionalEnabled()){
   regional?.close();regional=encounters(run);
  }
  run.clock=seconds;
