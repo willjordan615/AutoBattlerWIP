@@ -32,6 +32,9 @@ export function recoverClearance(state,u,step){
  const arena=state.arena,r=radiusOf(u)+3;
  if(!(step>0)||!arena.terrain?.length)return null;
  const blocked=terrainLayer(arena,'voluntary'),solid=terrainLayer(arena,'movement');
+ // Voluntary terrain is the movement layer plus non-solid lethal regions.
+ // Only the latter can trigger recovery, so skip the entire wall scan.
+ if(blocked.length===solid.length)return null;
  const gap=(p,o)=>Math.hypot(p.x-clamp(p.x,o.x,o.x+o.w),p.y-clamp(p.y,o.y,o.y+o.h));
  const touching=blocked.filter(o=>gap(u,o)<r);
  if(!touching.length||touching.some(o=>gap(u,o)<=1e-8||solid.includes(o)))return null;

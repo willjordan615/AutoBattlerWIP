@@ -26,7 +26,12 @@ export function createPerceptionIndex(state,{phaseLocal=false}={}){
   maxRange=Math.max(maxRange,r);
   let group=groups.get(a.owner);if(!group)groups.set(a.owner,group=[]);group.push(a);
  }
- if(groups.size>8)return index;
+ // For many small squads the grid can return hundreds of unrelated
+ // contacts for a teammate check. Keep live references in roster order.
+ if(groups.size>8){
+  index.alliesOf=actor=>groups.get(actor.owner);
+  return index;
+ }
  const rare=new Map();
  for(const [owner,group] of groups)if(state.units.length-group.length<=32)rare.set(owner,state.units.filter(a=>a.owner!==owner));
  if(rare.size){
@@ -108,13 +113,13 @@ export function createActionPerceptionIndex(state,initial=createPerceptionIndex(
 function indexedOpponents(state,u,index){
  if(index.possibleHostile&&!index.possibleHostile(u))return [];
  const units=state.units,seen=new Set(),range=u.awarenessDistance??state.exploration.awarenessDistance??200;
- const hostile=e=>e.hp>0&&e.owner!==u.owner&&!(e.stasisUntil>state.time)&&state.exploration?.canAttack?.(u,e)!==false&&state.exploration?.mayPursue?.(u,e,state.time)!==false;
+ const hostile=e=>e.hp>0&&!(e.stasisUntil>state.time)&&state.exploration?.canAttack?.(u,e)!==false&&state.exploration?.mayPursue?.(u,e,state.time)!==false;
  const candidates=(p,r)=>index.candidates?index.candidates(p,r):index.indices(p,r);
  const report=(observer,r,via=false)=>{
   let linked=!via;
   for(const i of candidates(observer,r)){
    const e=units[i];
-   if(seen.has(i)||!hostile(e)||!(distance(observer,e)<=r))continue;
+   if((via&&seen.has(i))||e.owner===u.owner||!(distance(observer,e)<=r)||!hostile(e))continue;
    // An ally link matters only when there is a previously unseen hostile
    // within its actual range. No line-of-sight result is cached.
    if(!linked){if(!clearLine(observer,u,state.arena))return;linked=true;}
@@ -123,8 +128,9 @@ function indexedOpponents(state,u,index){
  };
  report(u,range);
  if(terrainTeamworkEnabled(state)){
-  for(const i of candidates(u,150)){
-   const a=units[i];
+  const allies=index.alliesOf?.(u);
+  for(const entry of allies??candidates(u,150)){
+   const a=allies?entry:units[entry];
    if(a!==u&&a.hp>0&&a.owner===u.owner&&distance(a,u)<=150)
     report(a,a.awarenessDistance??state.exploration.awarenessDistance??200,true);
   }
