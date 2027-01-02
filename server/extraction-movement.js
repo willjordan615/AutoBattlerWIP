@@ -4,10 +4,10 @@ import {withMovementSweep} from '../src/engine/workload-movement.js?v=engine-360
 const shared=n=>new Float64Array(new SharedArrayBuffer(n*8));
 const spawn=workerData=>new Worker(new URL('./movement-worker.js',import.meta.url),{workerData});
 
-// Only the simulation thread waits. The HTTP service never enters this scope.
-// A failure retires the buffers permanently. Finish the same actor locally,
-// without replaying already committed actions or advancing the RNG twice.
-export function movementWorker(world,start=spawn){
+// Speculative forecasts never block the simulation. Missing rows are
+// evaluated locally. Only the worker can release a generation for reuse.
+export function movementWorker(world,start=spawn,now=()=>performance.now()){
+ let dispatched=0;
  const {arena,epoch}=world;
  const signal=new Int32Array(new SharedArrayBuffer(19*4));
  const data=shared(3+256*13),points=shared(34),out=shared(85);
@@ -35,19 +35,16 @@ export function movementWorker(world,start=spawn){
    });
   }catch{fail();}
  }
- function available(index){
-  if(!ready)return false;
-  const old=Atomics.load(signal,index);
-  if(old===generation)return true;
-  Atomics.wait(signal,index,old,25);
-  if(Atomics.load(signal,index)===generation)return true;
-  fail();
-  return false;
- }
  function split({state,u,target,step,st},dirs,context){
   const rows=context.enemyForecast;
   if(!ready||state!==world.state||state.arena!==arena||world.epoch!==epoch||
      context.enemyQuery||rows.length<12||rows.length>256||dirs.length>17)return;
+  // An old sweep may still be reading its inputs or writing results.
+  // Do not touch either buffer until the whole sweep has drained.
+  if(Atomics.load(signal,1)!==generation){
+   if(now()-dispatched>=1000)fail();
+   return;
+  }
   if(generation===2147483647){close();return;}
   data[0]=rows.length;data[1]=dirs.length;data[2]=st.range;
   let k=3;
@@ -60,20 +57,19 @@ export function movementWorker(world,start=spawn){
   for(let i=0;i<dirs.length;i++){
    points[2*i]=u.x+dirs[i].x*step;points[2*i+1]=u.y+dirs[i].y*step;
   }
+  dispatched=now();
   Atomics.store(signal,0,++generation);Atomics.notify(signal,0);
-  let finished=false;
+  let job=generation;
   function read(p){
-   if(finished||!ready)return;
+   if(!ready||job!==generation)return;
    for(let i=0;i<dirs.length;i++){
     if(points[2*i]!==p.x||points[2*i+1]!==p.y)continue;
-    if(!available(2+i))return;
+    if(Atomics.load(signal,2+i)!==job)return;
     const j=5*i;
     return {nearest:out[j],threat:out[j+1],approachingThreat:out[j+2],pressure:out[j+3],isolated:!!out[j+4]};
    }
   }
-  // Even illegal candidates may still be in flight. Wait for the whole row
-  // before the next fighter overwrites the shared snapshot.
-  read.finish=()=>{available(1);finished=true;};
+  read.finish=()=>{job=null;};
   return read;
  }
  return {world,close,get sweeps(){return generation;},get ready(){return ready;},run(fn){
