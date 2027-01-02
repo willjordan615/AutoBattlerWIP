@@ -170,6 +170,21 @@ export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(s
  if(!diagnostic)return {total,baseTotal:baseTotal+situational,viabilityPenalty};
  return {opportunities:recognition.values,total,baseTotal:baseTotal+situational,viabilityPenalty,features,contributions,situational};
 }
+// A fixed permutation of the rival spawn slots for this attacker and round.
+// Exact ties only. Preserve formation order within a squad, including summons.
+function winsArenaTie(state,u,e,best){
+ if(state.targetTieSeed==null||state.exploration||!best||e.owner===best.owner)return false;
+ const slots=state.spawnSlots,from=slots[u.owner],a=slots[e.owner],b=slots[best.owner];
+ if(from==null||a==null||b==null)return false;
+ const salt=state.targetTieSeed^Math.imul(state.round,0x9e3779b9)^Math.imul(from+1,0x85ebca6b);
+ return slotRank(salt,a)<slotRank(salt,b);
+}
+function slotRank(salt,slot){
+ let x=salt^slot;
+ x=Math.imul(x^(x>>>16),0x7feb352d);
+ x=Math.imul(x^(x>>>15),0x846ca68b);
+ return (x^(x>>>16))>>>0;
+}
 function selectTarget(state,u,enemies,geometry,stage,intel){
  activeTickProfile?.count('targetEvaluations');
  if(u.tauntedUntil>state.time){const forced=enemies.find(e=>e.id===u.tauntedBy);if(forced)return forced}
@@ -184,7 +199,7 @@ function selectTarget(state,u,enemies,geometry,stage,intel){
  if(exposedIdleUrgent(state,u)&&!u.attack&&exposedAt(state,u,u,enemies)&&!engagementAccess(state,u,current,st)){
   let alternate=null,value=-Infinity;
   for(const e of localTargetEnemies(state,u,enemies,st.range))if(engagementAccess(state,u,e,st)){
-   const score=targetScoreDetails(state,u,e,enemies,context,false).total;if(score>value){alternate=e;value=score;}
+   const score=targetScoreDetails(state,u,e,enemies,context,false).total;if(score>value||score===value&&winsArenaTie(state,u,e,alternate)){alternate=e;value=score;}
   }
   if(alternate)return alternate;
  }
@@ -206,7 +221,7 @@ function selectTarget(state,u,enemies,geometry,stage,intel){
    const closer=distance(u,e)<distance(u,current)-Math.max(18,st.range*.15)&&attackLine(u,e,state.arena,st);
    if(!betterSight&&!closer)value=Math.min(value,detail.baseTotal-old.viabilityPenalty);
   }
-  if(value>score){score=value;best=e;}
+  if(value>score||value===score&&winsArenaTie(state,u,e,best)){score=value;best=e;}
  }
  // Routing to a target is a commitment. Small score changes should not flip
  // destinations every tick, especially while turning around solid obstacles.
