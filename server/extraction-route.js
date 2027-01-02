@@ -1,3 +1,4 @@
+import {extractionStream} from './extraction-sse.js';
 import {Worker} from 'node:worker_threads';
 import {body,headers,json} from './http-response.js';
 
@@ -28,7 +29,6 @@ export function extractionRoute({extractionBank:bank,extractionEntries:entries,e
     }
     const res=streams.get(key);
     if(!res)return;
-    if(res.writableLength>256000){res.destroy();return;}
     const frame=JSON.parse(text);
     if(!frame.error){
      res.admission=posts?{epoch:frame.epoch,posts}:null;
@@ -70,13 +70,12 @@ export function extractionRoute({extractionBank:bank,extractionEntries:entries,e
    res.once('close',release);
    worker??=start();
    const prior=streams.get(key);
-   streams.set(key,res);
+   const stream=extractionStream(req,res,headers);
+   streams.set(key,stream);
    if(prior)prior.end('event: replaced\ndata: {}\n\n');
-   res.writeHead(200,{...headers,'Content-Type':'text/event-stream','X-Accel-Buffering':'no'});
-   res.write('retry: 2000\n\n');
    worker.postMessage({kind:'connect',key});
    res.on('close',()=>{
-    if(streams.get(key)!==res)return;
+    if(streams.get(key)!==stream)return;
     streams.delete(key);worker?.postMessage({kind:'disconnect',key});
    });
    return;

@@ -1,4 +1,4 @@
-import {performanceTelemetry,presetForScale} from './performance-telemetry.js?v=extraction-recovery-638';
+import {performanceTelemetry,presetForScale} from './performance-telemetry.js?v=extraction-gzip-639';
 import {beginWorldFrame} from './render-surface.js?v=2026-12-20-population-rate-6122';
 import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-20-population-rate-6122';
 import {summonPose,sceneSummonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-20-population-rate-6122';
