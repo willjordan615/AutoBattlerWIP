@@ -58,7 +58,7 @@ function send(key,full=true,batch){
  const inventory=full||!!p?.done;
  const text=batch?batch(p,inventory):JSON.stringify(snapshot(run,p,events,dead,inventory));
  const posts=p?undefined:run.world.sites.filter(s=>s.kind==='start').map(s=>s.id);
- parentPort.postMessage({key,text,posts});
+ parentPort.postMessage({key,text,posts,playing:!!p&&!p.done});
 }
 parentPort.on('message',({key,kind,cmd,deployment})=>{
  if(stopped)return;
