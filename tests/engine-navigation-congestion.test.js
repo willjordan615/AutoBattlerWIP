@@ -26,3 +26,25 @@ test('allied yielding and waypoint skips resolve narrow exact corridors in both 
   assert.ok(result.seconds<15,JSON.stringify(result));
  }
 });
+
+test('escape routing stops at the selected reachable corner and preserves ties',async()=>{
+ const {reachableCorner}=await import('../src/engine/navigation.js?v=navmesh1');
+ const target={x:10,y:0},u={x:0,y:0};
+ const corners=[{x:3,y:1},{x:3,y:-1},{x:2,y:0},{x:60,y:0}];
+ for(const navAlternate of [0,1,2,3])for(let mask=0;mask<16;mask++){
+  u.navAlternate=navAlternate;
+  const available=p=>mask&(1<<corners.indexOf(p));
+  const ranked=[corners[2],corners[0],corners[1],corners[3]];
+  const eligible=ranked.filter(available);
+  const expected=eligible[navAlternate%2]??eligible[0];
+  const visited=[];
+  const result=reachableCorner(u,target,corners,p=>{
+   visited.push(p);
+   return available(p)?[p]:null;
+  });
+  assert.equal(result?.p,expected);
+  assert.equal(result?.route[0],expected);
+  const needed=eligible[navAlternate%2];
+  assert.deepEqual(visited,needed?ranked.slice(0,ranked.indexOf(needed)+1):ranked);
+ }
+});

@@ -259,3 +259,20 @@ export function steerAroundAllies(state,u,desired,step){
  }return best
 }
 
+
+// The escape ranking depends only on endpoints. Test reachability in stable
+// rank order so a stuck fighter rarely needs to route across the whole map.
+// An odd retry prefers the runner-up, falling back to the only reachable point.
+export function reachableCorner(u,target,corners,routeTo){
+ const alternate=(u.navAlternate||0)%2;
+ const ranked=corners.map(p=>({p,toTarget:distance(p,target),fromUnit:distance(u,p)}));
+ ranked.sort((a,b)=>a.toTarget+a.fromUnit-b.toTarget-b.fromUnit);
+ let first=null;
+ for(const {p} of ranked){
+  const route=routeTo(p);
+  if(!route)continue;
+  if(!alternate||first)return {p,route};
+  first={p,route};
+ }
+ return first;
+}

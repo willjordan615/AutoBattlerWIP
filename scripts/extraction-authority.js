@@ -43,7 +43,7 @@ for(const posts of process.argv[5]?[Number(process.argv[5])]:[5,2,1]){
     const {world,movement,pool,times}=arms[k];
     const start=performance.now();
     movement.run(()=>advance(world,i/10,.1,pool?.combat));
-    if(i>10)times.push(performance.now()-start);
+    times.push(performance.now()-start);
    }
    if(i===1&&posts>1)for(let j=0;j<200&&!p.ready;j++)await delay(10);
    if(i===10)before=p.commits;
@@ -52,9 +52,12 @@ for(const posts of process.argv[5]?[Number(process.argv[5])]:[5,2,1]){
     throw Error('Checkpoint mismatch '+epoch+' posts '+posts+' tick '+i+' commits '+p.commits);
    }
   }
-  const stats=arms.map(({times,movement})=>{
+  const stats=arms.map(({times:all,movement})=>{
+   const times=all.slice(10),warmupMax=Math.max(...all.slice(0,10));
+   const max=Math.max(...times),maxTick=11+times.indexOf(max);
+   const trace=process.env.EXTRACTION_TRACE_TICKS==='1'?all:undefined;
    times.sort((a,b)=>a-b);
-   return {mean:times.reduce((a,b)=>a+b)/ticks,max:times.at(-1),p95:times[Math.ceil(.95*ticks)-1],late:times.filter(t=>t>100).length,ready:movement.ready};
+   return {mean:times.reduce((a,b)=>a+b)/ticks,max,maxTick,warmupMax,trace,p95:times[Math.ceil(.95*ticks)-1],late:times.filter(t=>t>100).length,ready:movement.ready};
   });
   console.log(JSON.stringify({epoch,posts,ticks,advanced,drafted,commits:p.commits-before,timeouts:p.timeouts,rejected:p.rejected,stats}));
   if(posts>1&&p.commits===before||!arms.every(a=>a.movement.ready))process.exitCode=1;

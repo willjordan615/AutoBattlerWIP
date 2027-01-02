@@ -4,7 +4,7 @@ import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 import {routeAppraisalEnabled,engagementPoints} from './engagement-route.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {movementLine,distance,rectHit,clamp,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
-import {actorClearance,clearanceContext,navigationPath,navigationCost,physicalLineClear,recoverClearance} from './navigation.js?v=navmesh1';
+import {reachableCorner,actorClearance,clearanceContext,navigationPath,navigationCost,physicalLineClear,recoverClearance} from './navigation.js?v=navmesh1';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {cooperativeEngagement,positionScore,positionScoreContext,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r16';
 import {coordinationStacks} from './stats.js?v=engine-360-r16';
@@ -280,10 +280,8 @@ function chooseMovementCore(state,u,target,st,enemies,dt){
    {x:o.x-r-6,y:o.y-r-6},{x:o.x+o.w+r+6,y:o.y-r-6},
    {x:o.x-r-6,y:o.y+o.h+r+6},{x:o.x+o.w+r+6,y:o.y+o.h+r+6}
   ]).filter(p=>p.x>20+r&&p.x<arenaRight(arena)-r&&p.y>20+r&&p.y<arenaBottom(arena)-r);
-  const options=corners.map(p=>({p,route:navigationPath(u,p,arena,r)})).filter(x=>x.route);
-  options.sort((a,b)=>distance(a.p,target)+distance(u,a.p)-distance(b.p,target)-distance(u,b.p));
-  if(options.length){
-   const choice=options[(u.navAlternate||0)%Math.min(2,options.length)];
+  const choice=reachableCorner(u,target,corners,p=>navigationPath(u,p,arena,r));
+  if(choice){
    u.navigation={targetId:target.id,targetPosition:{x:target.x,y:target.y},destination:choice.p,path:choice.route};
    u.navProgress={time:state.time,best:remaining(u.navigation),failures:0};
    const dir=steer(choice.route[0],true);if(dir)return dir;
