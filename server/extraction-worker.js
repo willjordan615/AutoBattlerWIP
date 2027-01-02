@@ -1,3 +1,4 @@
+import {encounters} from './extraction-encounters.js';
 import {movementWorker} from './extraction-movement.js';
 import {captureWorld,restoreWorld,checkpointInterval} from './extraction-checkpoint.js';
 import {randomUUID} from 'node:crypto';
@@ -22,7 +23,7 @@ function end(key,p,reason){
 }
 function depart(key,reason){end(key,run.parties.get(key),reason);leave(run,key);}
 let dirty=false;
-let movement,rate,run,previous=Date.now(),lastSend=0,dead=[],events=[],eventSeq=0;
+let regional,movement,rate,run,previous=Date.now(),lastSend=0,dead=[],events=[],eventSeq=0;
 function bindStock(){
  const changed=()=>{dirty=true;};
  run.stock.onChange=changed;
@@ -46,6 +47,9 @@ function clock(now){
  if(movement?.world!==run&&process.env.EXTRACTION_MOVEMENT_WORKER!=="0"){
   movement?.close();movement=movementWorker(run);
  }
+ if(regional?.world!==run&&process.env.EXTRACTION_REGIONAL_WORKER==='1'){
+  regional?.close();regional=encounters(run);
+ }
  run.clock=seconds;
  refreshStock(run);
 }
@@ -58,7 +62,7 @@ function send(key,full=true){
 parentPort.on('message',({key,kind,cmd,deployment})=>{
  if(stopped)return;
  clock(Date.now());
- if(kind==='shutdown'){stopped=true;movement?.close();save(true,true);return;}
+ if(kind==='shutdown'){stopped=true;regional?.close();movement?.close();save(true,true);return;}
  save();
  if(kind==='disconnect'){
   clients.delete(key);
@@ -114,7 +118,7 @@ setInterval(()=>{
  const playing=hasActiveRun();
  if(playing){
   simulated=pump(rate,run.state,elapsed,dt=>{
-   const step=()=>advance(run,run.clock,dt);
+   const step=()=>advance(run,run.clock,dt,regional?.combat);
    dead.push(...((movement?movement.run(step):step())||[]));
    for(const event of run.state.visualEvents)events.push({...event,eventSeq:++eventSeq});
    for(const [key,p] of run.parties)publish(key,p);
