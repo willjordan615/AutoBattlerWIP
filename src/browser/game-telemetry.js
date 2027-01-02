@@ -1,7 +1,7 @@
 // Own consent controls, anonymous analytics and first-use notice; no match mutations.
-import {performanceTelemetry,performancePreference,setPerformancePreference} from './performance-telemetry.js?v=extraction-latency-635';
+import {performanceTelemetry,performancePreference,setPerformancePreference} from './performance-telemetry.js?v=extraction-sustained-636';
 import {telemetryPreference,setTelemetryPreference,telemetryNoticeSeen,completeTelemetryNotice,isTelemetryKey} from '../telemetry-preferences.js?v=2026-12-20-population-rate-6122';
-import {analyticsPreference,createPlayAnalytics} from '../play-analytics.js?v=extraction-latency-635';
+import {analyticsPreference,createPlayAnalytics} from '../play-analytics.js?v=extraction-sustained-636';
 export function createGameTelemetry({$,getActivity,getOnline,scenePending,isArmoryBusy,discoverQuick,syncWake}){
  const analytics=createPlayAnalytics();
  const draftStatsPreference=()=>telemetryPreference('draft');
