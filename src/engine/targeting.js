@@ -7,7 +7,7 @@ import {terrainDisplacementValue} from './terrain-tactics.js?v=engine-360-r16';
 import {opportunityTargetBonus,opportunitiesEnabled} from './opportunity-recognition.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
-import {createTargetGeometry,engagementWatchPressure} from './target-geometry.js?v=engine-360-r16';
+import {arenaSupportDamage,createTargetGeometry,engagementWatchPressure} from './target-geometry.js?v=engine-360-r16';
 import {workloadPolicy,shortlistTargets,quietApproach,workloadCount} from './workload-policy.js?v=engine-360-r16';
 import {METRICS} from './config.js?v=engine-360-r16';
 import {standingsFeatures,createStandingEvaluator} from './target-standings.js?v=engine-360-r16';
@@ -126,13 +126,30 @@ function targetContext(state,u,geometry=createTargetGeometry(state),intel){
  const statsFor=intel?.statsFor||stats,w=u.chassis.weights;
  const neutralStandings=!(w.matchElimination||w.roundElimination||w.underdog);
  const standingFor=createStandingEvaluator(state,u);
- return {allies,st:statsFor(u),statsFor,geometry,allyIds:new Set(allies.map(a=>a.id)),allyFocus:new Set(allies.map(a=>a.focus)),standingFor,standingEvaluator:standingFor,neutralStandings,phaseRankInputs:!intel||intel.phaseRankInputs===true};
+ // Compare squad strength only while multiple rival teams are available.
+ let rivals=0;
+ if(state.targetTieSeed!=null&&!state.exploration){
+  for(let i=0;i<state.players.length;i++){
+   if(i!==u.owner&&state.players[i].hp>0&&geometry.team(i).length)rivals++;
+  }
+ }
+ return {allies,st:statsFor(u),statsFor,geometry,squadThreat:rivals>=2,allyIds:new Set(allies.map(a=>a.id)),allyFocus:new Set(allies.map(a=>a.focus)),standingFor,standingEvaluator:standingFor,neutralStandings,phaseRankInputs:!intel||intel.phaseRankInputs===true};
 }
 export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(state,u),diagnostic=true){
  const w=u.chassis.weights,{allies,st,geometry,allyIds,allyFocus}=context;
  const d=distance(u,e),ratio=healthFraction(e),enemyStats=(context.statsFor||stats)(e);
  const isolated=geometry.nearestOther(e,e.owner,e.id,200)/200,nearAllies=geometry.nearestOther(e,u.owner,u.id,250);
  const features={kill:1-ratio,damage:productiveOpportunity(state,u,e,st,d,enemyStats),threat:enemyStats.damage/30+(e.focus===u.id?.5:0),distance:1-d/500,allyProximity:1-nearAllies/500,safety:d/500,protection:allyIds.has(e.focus)?1:0,ability:u.cd<=0?1:0,isolation:clamp(isolated,0,1),preferredRange:1-Math.abs(d-st.range)/500,coordinated:0,independent:allies.length&&!allyFocus.has(e.id)?1:0,opportunist:clamp((e.cd||0)/Math.max(.1,enemyStats.rate),0,1),pursuer:e.disengageUntil>state.time?1:Math.max(0,((e.intent?.x||0)*(e.x-u.x)+(e.intent?.y||0)*(e.y-u.y))/Math.max(1,d)),challenger:ratio};
+ if(context.squadThreat&&isolated<1){
+  const support=arenaSupportDamage(state,e,context);
+  if(support>0){
+   features.threat+=support/30;
+   // Full isolation preference in reach. Far away, nearby backup is
+   // primarily a strategic threat and less of a tactical disadvantage.
+   const approach=clamp((d-st.range)/200,0,.75);
+   features.isolation+=(1-features.isolation)*approach;
+  }
+ }
  // Standings are identical for a given owner throughout one selection.
  const cache=context.standings;
  let standing=context.standingEvaluator?.(e)??cache?.get(e.owner);

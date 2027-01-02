@@ -1,5 +1,5 @@
 // Closed aggregate schema. No IDs, hardware strings, seeds or free-form fields.
-import {RELEASE as BENCHMARK_BUILD} from './release.js?v=arena-order-641';
+import {RELEASE as BENCHMARK_BUILD} from './release.js?v=squad-threat-642';
 export {BENCHMARK_BUILD};
 export const BENCHMARK_REVISION=1;
 export const BENCHMARK_COHORTS=Object.freeze({
