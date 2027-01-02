@@ -103,7 +103,7 @@ export function join(r,key,c,rival=null,deployment=null){
  p.message='Deployed at '+site.name+'. Long-press for orders.';
  return p;
 }
-export function advance(r,clock,dt=STEP){
+export function advance(r,clock,dt=STEP,combat=tick){
  const s=r.state;
  r.clock=clock;refreshStock(r);
  const second=Math.floor(clock);
@@ -133,7 +133,7 @@ export function advance(r,clock,dt=STEP){
  reviewTargets(s);
  s.stepSeconds=dt;
  s.extractionQuanta=(s.extractionQuanta??0)+Math.round(dt/STEP);
- tick(s,dt);
+ combat(s,dt);
  combatNoise(r,s.visualEvents);
  const dead=s.units.filter(u=>u.hp<=0);
  eventDeaths(r,dead);bellDeaths(r,dead);
