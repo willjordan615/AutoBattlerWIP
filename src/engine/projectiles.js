@@ -1,3 +1,4 @@
+import {bakedLineCandidates} from './baked-obstacle-index.js?v=navmesh1';
 import {arenaRight,arenaBottom,arenaWidth,arenaHeight} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: projectiles. See AGENTS.md for ownership and test routes.
 import {interceptProjectileContact,forecastInterceptContact} from './intercept.js?v=engine-360-r16';
@@ -70,7 +71,8 @@ export function advanceProjectiles(state,dt,attacks=[],resolveUtility=()=>false)
      collision={time,kind,unit,wall,pad};
     }
    };
-   for(const o of terrainLayer(state.arena,'projectiles'))consider(segmentBoxHit(from,to,o,shot.radius),'wall',null,o,shot.radius);
+   const walls=bakedLineCandidates(state.arena,from,to,shot.radius,'projectiles')??terrainLayer(state.arena,'projectiles');
+   for(const o of walls)consider(segmentBoxHit(from,to,o,shot.radius),'wall',null,o,shot.radius);
    // The enclosed arena's playable boundary also absorbs outgoing shots.
    const limits=[{x:20,y:0,w:0,h:arenaHeight(state.arena)},{x:arenaRight(state.arena),y:0,w:0,h:arenaHeight(state.arena)},
                  {x:0,y:20,w:arenaWidth(state.arena),h:0},{x:0,y:arenaBottom(state.arena),w:arenaWidth(state.arena),h:0}];

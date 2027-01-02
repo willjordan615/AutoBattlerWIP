@@ -1,3 +1,4 @@
+import {bakedLineCandidates} from './baked-obstacle-index.js?v=navmesh1';
 import {activeTickProfile} from './phase-profiler.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: geometry. See AGENTS.md for ownership and test routes.
@@ -75,6 +76,8 @@ function arenaBounds(arena){
  return layers;
 }
 function referenceLine(a,b,arena,key,pad){
+ const nearby=bakedLineCandidates(arena,a,b,pad,key);
+ if(nearby)return !nearby.some(o=>segmentRect(a,b,o,pad));
  const rows=(boundsByArena.get(arena)??arenaBounds(arena))?.[key];
  if(!rows||!Number.isFinite(pad))return !terrainLayer(arena,key).some(o=>segmentRect(a,b,o,pad));
  const x=a.x,y=a.y,bx=b.x,by=b.y;
@@ -146,6 +149,6 @@ export function segmentBoxHit(a,b,o,pad=0){
 // (including walls and overlapping cover) still occlude the same segment.
 function contactSight(a,b,arena,pad){
  if(!arena.contactSight||distance(a,b)>arena.contactSight)return false;
- return !terrainLayer(arena,'sight').some(o=>segmentRect(a,b,o,pad)&&
+ return !(bakedLineCandidates(arena,a,b,pad,'sight')??terrainLayer(arena,'sight')).some(o=>segmentRect(a,b,o,pad)&&
   !(o.tags?.includes('obscure')&&!o.blocksMovement&&terrainContains(a,o)&&terrainContains(b,o)));
 }

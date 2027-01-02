@@ -6,7 +6,7 @@ import {readArmoryProfile} from './armory-outfit.js?v=portrait-fit-644';
 import {createChassisPortraits} from './browser/chassis-portraits.js?v=tints622';
 import {QuickClient,savedSession} from './quick-client.js?v=b3-621';
 import {createOpeningPresentation} from './browser/opening-presentation.js?v=b4-630';
-import {createGameTelemetry} from './browser/game-telemetry.js?v=movement-worker-633';
+import {createGameTelemetry} from './browser/game-telemetry.js?v=extraction-grid-634';
 import {loadSettings,renderProfile,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-12-20-population-rate-6122';
 import {createAmbientIdle} from './browser/ambient-idle.js?v=2026-12-20-population-rate-6122';
 import {createScreenWakeLock} from './wake-lock.js?v=2026-12-20-population-rate-6122';
@@ -41,7 +41,7 @@ import {createGameCombatVisuals} from './game/combat-visuals.js?v=b3-621';
 import {createGameFrameLoop} from './game/frame-loop.js?v=2026-12-20-population-rate-6122';
 import {createGameQuickSession} from './game/quick-session.js?v=b3-621';
 import {createGameDeveloperDiagnostics} from './game/developer-diagnostics.js?v=2026-12-20-population-rate-6122';
-import {createGameUiBindings} from './game/ui-bindings.js?v=movement-worker-633';
+import {createGameUiBindings} from './game/ui-bindings.js?v=extraction-grid-634';
 import {createGameBoot} from './game/boot.js?v=b3-621';
 import {createGameUiSetup} from './game/ui-setup.js?v=b13-627';
 // Live match state and feature operations share this explicit context. State is initialized

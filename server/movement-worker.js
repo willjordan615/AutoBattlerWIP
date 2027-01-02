@@ -1,9 +1,12 @@
+import {bakeObstacleIndex} from '../src/engine/baked-obstacle-index.js?v=navmesh1';
 import {sealLandscape} from './extraction-terrain.js';
 import {parentPort,workerData} from 'node:worker_threads';
 import {forecastPosition} from '../src/engine/positioning.js?v=engine-360-r16';
 
 const {arena,signal,data,points,out}=workerData;
 const state={arena:sealLandscape(arena)},u={id:1},target={},st={};
+// Worker copies do not inherit the coordinator's weak-keyed wall index.
+if(arena.routeGrid)bakeObstacleIndex(arena);
 const rows=Array.from({length:256},()=>({e:{},es:{},future:{}}));
 const context={enemyForecast:[]};
 let last=0;
