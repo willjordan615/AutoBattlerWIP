@@ -1,3 +1,6 @@
+import {sealLandscape} from './extraction-terrain.js';
+import {bakeGridNavigation} from '../src/engine/baked-grid-navigation.js?v=engine-360-r16';
+import {bakeObstacleIndex} from '../src/engine/baked-obstacle-index.js?v=navmesh1';
 // Preserve the shared object graph (Maps, Sets, actor/cache references,
 // Infinity and typed arrays). Rebind only the runtime closures and prototype.
 import {serialize,deserialize} from 'node:v8';
@@ -30,6 +33,9 @@ export function restoreWorld(bytes){
  const saved=deserialize(Buffer.from(bytes));
  if(saved.version!==1||!Number.isSafeInteger(saved.run?.epoch)||typeof saved.boot!=='string'||!Array.isArray(saved.run.parties))throw Error('Unsupported Extraction checkpoint');
  const {run}=saved;
+ sealLandscape(run.arena);
+ if(run.arena.routeGrid)bakeGridNavigation(run.arena.routeGrid);
+ bakeObstacleIndex(run.arena);
  const members=run.parties;
  run.random=rng(saved.random);
  run.roster=new Map();run.parties=new Map();
