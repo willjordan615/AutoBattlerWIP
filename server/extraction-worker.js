@@ -7,7 +7,7 @@ import {refreshStock,restoreStock,stockCheckpoint} from './extraction-stock.js';
 import {parentPort,workerData} from 'node:worker_threads';
 import {extractionRate,pump,observeRate} from './extraction-rate.js';
 import {rotation,lifetime,createWorld,advance,join,leave} from './extraction-world.js';
-import {snapshot} from './extraction-stream.js';
+import {snapshot,snapshotBatch} from './extraction-stream.js';
 import {command} from './extraction-party.js';
 
 const clients=new Set();
@@ -53,11 +53,12 @@ function clock(now){
  run.clock=seconds;
  refreshStock(run);
 }
-function send(key,full=true){
+function send(key,full=true,batch){
  const p=run.parties.get(key);
- const data=snapshot(run,p,events,dead,full||!!p?.done);
+ const inventory=full||!!p?.done;
+ const text=batch?batch(p,inventory):JSON.stringify(snapshot(run,p,events,dead,inventory));
  const posts=p?undefined:run.world.sites.filter(s=>s.kind==='start').map(s=>s.id);
- parentPort.postMessage({key,text:JSON.stringify(data),posts});
+ parentPort.postMessage({key,text,posts});
 }
 parentPort.on('message',({key,kind,cmd,deployment})=>{
  if(stopped)return;
@@ -131,10 +132,12 @@ setInterval(()=>{
  save();
  previous=now;
  if(now-lastSend>=125){
+  let batch;
   for(const key of clients){
    const p=run.parties.get(key);
    if(!p||p.done){if(now-idleAt<2000&&(!p||p.notified))continue;}
-   send(key,now-inventoryAt>=1000);
+   if(clients.size>1)batch??=snapshotBatch(run,events,dead);
+   send(key,now-inventoryAt>=1000,batch);
    if(p?.done)p.notified=true;
   }
   if(now-inventoryAt>=1000)inventoryAt=now;
@@ -143,5 +146,3 @@ setInterval(()=>{
  }
  if(playing)observeRate(rate,elapsed,performance.now()-started,simulated);
 },16);
-
-
