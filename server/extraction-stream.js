@@ -25,7 +25,7 @@ function actor(u,seat){
 }
 const cacheValue=c=>c.refillAt!=null?-1:c.items.reduce((n,i)=>Math.max(n,i.value),0);
 const itemVisual=({name,kind,value})=>({name,kind,value});
-export function snapshot(r,p,events=[],dead=[],inventory=true){
+export function snapshot(r,p,events=[],dead=[],inventory=true,view=null){
  const cells=occupancy(r.parties.values());
  const data={epoch:r.epoch,seed:r.seed,left:Math.ceil(lifetime-r.clock),events:eventFrame(r),dusk:dusk(r.clock)>0,count:[...cells.values()].reduce((n,a)=>n+a.length,0)};
  // Only availability of the two advertised prizes is public.
@@ -41,7 +41,7 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
  }
  const {state,team,bag,owner,order,queue,stance,message,done}=p;
  const n=team.length?cells.get(chunkOf(team[Math.floor(team.length/2)]))?.length:0;
- const seen=u=>!done&&(u.owner===owner||spotted(r.arena,team,u));
+ const seen=(u,i)=>!done&&(u.owner===owner||(view?.units[i]??spotted(r.arena,team,u)));
  const units=state.units.filter(seen);
  const relations=[];
  const known=new Set();
@@ -78,7 +78,7 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
  });
  const current=interior&&bag.caches.get(interior.id);
  const furniture=current&&containers(current).map(c=>({value:cacheValue(c),start:c.search?.start??null}));
- const stashes=outdoor.filter(s=>!done&&spotted(r.arena,team,bag.caches.get(s.id).center)).map(s=>{
+ const stashes=outdoor.filter((s,i)=>!done&&(view?.stashes[i]??spotted(r.arena,team,bag.caches.get(s.id).center))).map(s=>{
   const c=bag.caches.get(s.id);
   return {id:s.id,empty:c.refillAt!=null,start:c.search?.start??null,value:cacheValue(c),...(s.fixture==='bell'?{bellReward:!!c.bellReward,bellPhase:c.bellPhase??null,bellRemaining:c.bellRemaining??0}:{})};
  });
