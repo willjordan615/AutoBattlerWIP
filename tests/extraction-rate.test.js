@@ -73,3 +73,15 @@ test('changing step size during extraction preserves 30 seconds and seeded outco
  }
  assert.deepEqual(run(),run());
 });
+
+test('yielding between steps retains the bank and common rate boundaries',()=>{
+ const state={units:actors(60)},a=extractionRate(),b=extractionRate();
+ const expected=[],actual=[];
+ pump(a,state,250,dt=>expected.push(dt));
+ const progress=pump(b,state,250,dt=>actual.push(dt),()=>true);
+ assert.equal(actual.length,1);
+ assert.ok(Math.abs(progress-250)<1e-8);
+ assert.ok(Math.abs(pump(b,state,0,dt=>actual.push(dt)))<1e-8);
+ assert.deepEqual(actual,expected);
+ assert.deepEqual(b,a);
+});

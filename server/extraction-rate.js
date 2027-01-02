@@ -43,7 +43,7 @@ function nextStep(rate,state){
 
 // Cap catch-up after stalls. Count pending fractional steps as progress,
 // but expose discarded time to the lag detector even on a quiet map.
-export function pump(rate,state,elapsedMs,step){
+export function pump(rate,state,elapsedMs,step,shouldYield){
  const pending=rate.bank;
  rate.bank=Math.min(.25,pending+elapsedMs/1000);
  let simulated=0;
@@ -54,6 +54,8 @@ export function pump(rate,state,elapsedMs,step){
   rate.quanta+=30/rate.hz;
   simulated+=dt;
   step(dt);
+  // Optional benchmark policy. Leave unprocessed time in the bank.
+  if(shouldYield?.())break;
  }
  return (simulated+rate.bank-pending)*1000;
 }
