@@ -40,7 +40,7 @@ export {emitAttackOutcomes} from './attack-outcomes.js?v=engine-360-r16';
 export function tick(state,dt=STEP){return tickWithActions(state,dt);}
 export function tickWithActions(state,dt,regionalActions){if(state.phase!=='fight')return null;if(state.workloadPolicy===undefined)state.workloadPolicy=state.decisionCadence?null:{mode:'balanced'};state.decisionCadence??={targetTicks:3,movementTicks:3};state.time+=dt;state.tick++;state.visualEvents=[];advanceCastEffects(state);for(const u of state.units)if(u.baitObservation)settleOpportunityObservation(state,u);syncLivingAllies(state);const terrainOrigins=prepareTerrainStep(state);
  // Snapshot intentions for all units before sequential movement begins.
- // Only geometry is shared: focus and intent still update in original order.
+ // Arena fighters publish focus and movement intent together before actions.
  // Dense fights share live nearest-team rows across both deliberation stages.
  // Full target selections refresh coordinates and membership before using them.
  updateLocalWorkload(state);
@@ -84,12 +84,23 @@ export function tickWithActions(state,dt,regionalActions){if(state.phase!=='figh
  if(state.exploration){if(!state.units.some(u=>u.owner===state.exploration.partyOwner&&u.hp>0))return [...nowAlive];return null;}
  if(nowAlive.size<=1||state.time>=DURATION)return [...nowAlive];return null}
 
+function publishIntent(state,unit,target){
+  unit.focus=target?.id??null;
+  if(inStasis(state,unit)||unit.cast||unit.ricochetStunUntil>state.time){unit.intent={x:0,y:0};return;}
+  const prior=unit.moveDecision||{x:0,y:0};
+  const norm=Math.hypot(prior.x,prior.y);
+  unit.intent=norm>1e-8?{x:prior.x/norm,y:prior.y/norm}:unit.holdingPosition?{x:0,y:0}:target?{x:(target.x-unit.x)/Math.max(1,distance(unit,target)),y:(target.y-unit.y)/Math.max(1,distance(unit,target))}:{x:0,y:0};
+}
+
 export function runActions(state,dt,beforeActor){
  const liveGeometry=state.units.length>=24?createLiveTargetGeometry(state):null;
  const intentGeometry=liveGeometry||createTargetGeometry(state,true);
  const intentIntel=state.workloadPolicy?createIntentIntel(state):null;
  const intentPerception=createPerceptionIndex(state,{phaseLocal:state.actionPerceptionMode!=='exhaustive'});
  const intentTargets=state.targetNeighborhood!==false?createActionMovementIndex(state):null;
+ // Keep the previous tick's focus and direction visible to every planner.
+ // Leave exploration and custom simulations on their original streaming path.
+ const pending=state.targetTieSeed!=null&&!state.exploration?[]:null;
  liveGeometry?.beginIntent();
  try{for(const unit of state.units){
   if(unit.hp<=0)continue;
@@ -97,12 +108,10 @@ export function runActions(state,dt,beforeActor){
   const opponents=intel&&!state.exploration?intel.opponents(unit):perceivedOpponents(state,unit,intentPerception);
   intentTargets?.actor(unit);intentTargets?.opponents(unit,opponents,!state.exploration);
   const target=opponents.length?(isShambler(unit)?shamblerTarget(state,unit,opponents):chooseTarget(state,unit,opponents,'intent',intentGeometry,intel)):null;
-  unit.focus=target?.id??null;
-  if(inStasis(state,unit)||unit.cast||unit.ricochetStunUntil>state.time){unit.intent={x:0,y:0};continue;}
-  const prior=unit.moveDecision||{x:0,y:0};
-  const norm=Math.hypot(prior.x,prior.y);
-  unit.intent=norm>1e-8?{x:prior.x/norm,y:prior.y/norm}:unit.holdingPosition?{x:0,y:0}:target?{x:(target.x-unit.x)/Math.max(1,distance(unit,target)),y:(target.y-unit.y)/Math.max(1,distance(unit,target))}:{x:0,y:0};
+  if(pending)pending.push(unit,target);
+  else publishIntent(state,unit,target);
  }}finally{intentTargets?.close();liveGeometry?.endIntent();}
+ if(pending)for(let i=0;i<pending.length;i+=2)publishIntent(state,pending[i],pending[i+1]);
  activeTickProfile?.mark('intent');
 for(const u of state.units){if(u.hp<=0)continue;if(u.chassis.passives.includes('inspiration'))for(const ally of state.units){if(ally===u||ally.hp<=0||ally.owner!==u.owner||castSuppressed(state,ally)||distance(u,ally)>220)continue;for(const cds of [ally.mobilityCd,ally.reactionCd])for(const key of Object.keys(cds||{}))if(cds[key]>state.time){const before=cds[key];cds[key]=Math.max(state.time,cds[key]-dt*.35);measure(state,u,'inspiration','cooldownSecondsSaved',before-cds[key]);if(refinedOpportunities(state)&&ally.objectivePlan?.kind==='benefit-position'&&ally.objectivePlan.allyId===u.id&&ally.objectivePlan.benefit==='inspiration')measure(state,ally,'opportunity','benefitCooldownSecondsSaved',before-cds[key]);}}}
 const actionPerception=createActionPerceptionIndex(state,intentPerception);
