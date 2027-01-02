@@ -48,12 +48,13 @@ export function tick(state,dt=STEP){if(state.phase!=='fight')return null;if(stat
  const intentGeometry=liveGeometry||createTargetGeometry(state,true);
  const intentIntel=state.workloadPolicy?createIntentIntel(state):null;
  const intentPerception=createPerceptionIndex(state,{phaseLocal:state.actionPerceptionMode!=='exhaustive'});
+ const regional=state.exploration?.regionalIntent?.(state,intentPerception);
  const intentTargets=state.targetNeighborhood!==false?createActionMovementIndex(state):null;
  liveGeometry?.beginIntent();
  try{for(const unit of state.units){
   if(unit.hp<=0)continue;
   const intel=workloadPolicy(state,unit)?intentIntel:null;
-  const opponents=intel&&!state.exploration?intel.opponents(unit):perceivedOpponents(state,unit,intentPerception);
+  const opponents=intel&&!state.exploration?intel.opponents(unit):regional?.get(unit)??perceivedOpponents(state,unit,intentPerception);
   intentTargets?.actor(unit);intentTargets?.opponents(unit,opponents,!state.exploration);
   const target=opponents.length?(isShambler(unit)?shamblerTarget(state,unit,opponents):chooseTarget(state,unit,opponents,'intent',intentGeometry,intel)):null;
   unit.focus=target?.id??null;
